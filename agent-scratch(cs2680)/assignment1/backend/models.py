@@ -12,6 +12,12 @@ from pydantic import BaseModel, Field
 # Literal 表示这个字段只能取下面这 4 个固定字符串之一，防止拼写错误
 RunStatus = Literal["running", "completed", "failed", "cancelled"]
 
+# 无头模式下的权限策略：
+# - default           : 默认安全模式（只放行只读工具，写文件/Bash 会被自动拒绝）
+# - acceptEdits       : 自动放行文件编辑类工具
+# - bypassPermissions : 跳过所有工具授权确认（对应 --dangerously-skip-permissions，仅建议在可控目录使用）
+PermissionMode = Literal["default", "acceptEdits", "bypassPermissions"]
+
 
 class RunRequest(BaseModel):
     """前端调用 POST /api/runs 发起一次 Agent 运行时，请求体（JSON）的格式。"""
@@ -23,6 +29,10 @@ class RunRequest(BaseModel):
     session_id: str | None = Field(
         default=None,
         description="可选：传入历史 session_id 以通过 --resume 续接多轮对话",
+    )
+    permission_mode: PermissionMode = Field(
+        default="default",
+        description="无头模式下的工具授权策略：default / acceptEdits / bypassPermissions",
     )
 
 

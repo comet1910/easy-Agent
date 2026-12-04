@@ -120,6 +120,7 @@ def start_run(req: RunRequest) -> RunState:
         "type": "user_prompt",
         "prompt": req.prompt,
         "cwd": req.cwd,
+        "permission_mode": req.permission_mode,
         "timestamp": time.time(),
     }
     run.broadcast(user_prompt_event)
@@ -141,6 +142,12 @@ async def _run_subprocess(run: RunState, req: RunRequest) -> None:
         "stream-json",
         "--verbose",
     ]
+    # 根据前端选择的权限模式追加对应的 CLI 参数
+    if req.permission_mode == "bypassPermissions":
+        cmd.append("--dangerously-skip-permissions")
+    elif req.permission_mode != "default":
+        cmd.extend(["--permission-mode", req.permission_mode])
+
     # 如果前端传了 session_id，就加上 --resume 参数，让 Claude Code 延续之前的上下文
     if req.session_id:
         cmd.extend(["--resume", req.session_id])
