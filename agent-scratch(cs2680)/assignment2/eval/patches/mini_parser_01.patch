@@ -1,0 +1,24 @@
+diff --git a/parser_core.py b/parser_core.py
+index 24b7960..7495537 100644
+--- a/parser_core.py
++++ b/parser_core.py
+@@ -1,8 +1,15 @@
+ def parse_line(line: str) -> tuple[str, str] | None:
+     s = line.strip()
+-    if not s:
++    # 空行与 # 开头的整行注释直接忽略
++    if not s or s.startswith('#'):
++        return None
++    # 只按第一个 '=' 拆分，值中允许出现 '='；键值两端空格需去除
++    if '=' not in s:
++        # 不含 '=' 的行不是有效配置项，忽略而非抛异常
++        return None
++    k, v = s.split('=', 1)
++    k = k.strip()
++    v = v.strip()
++    if not k:
+         return None
+-    # Bug 1: 未忽略 # 开头的注释行
+-    # Bug 2: split('=') 未限制拆分次数，值中含 '=' 时会报错，且未去除键值两端空格
+-    k, v = s.split('=')
+     return k, v

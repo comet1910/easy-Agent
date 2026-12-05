@@ -317,7 +317,8 @@ RESULT_FILE="$ROOT_DIR/eval/results/${INSTANCE_ID}.json"
 LOG_FILE="$ROOT_DIR/madsLoop_logs/${INSTANCE_ID}.jsonl"
 
 # 1. 用 Python 从 agent_task_input.json 安全读取单条任务字段（无需额外安装 jq）
-read -r REPO_PATH BASE_COMMIT TEST_CMD TEST_FILES_CSV PROBLEM_B64 < <(
+#    使用制表符(\t)分隔，避免 test_cmd 中的空格被 bash read 拆分
+IFS=$'\t' read -r REPO_PATH BASE_COMMIT TEST_CMD TEST_FILES_CSV PROBLEM_B64 < <(
   uv run python - "$TASK_FILE" "$INSTANCE_ID" <<'PY'
 import base64, json, sys
 tasks = json.loads(open(sys.argv[1], encoding="utf-8").read())
@@ -326,13 +327,11 @@ if task is None:
     sys.exit(f"Error: 未找到任务 {sys.argv[2]}")
 prob_b64 = base64.b64encode(task["problem_statement"].encode("utf-8")).decode("ascii")
 test_files = ",".join(task.get("test_files", []))
-print(task["repo_path"], task.get("base_commit", "HEAD"), repr(task["test_cmd"]), repr(test_files), prob_b64)
+print("\t".join([task["repo_path"], task.get("base_commit", "HEAD"), task["test_cmd"], test_files, prob_b64]))
 PY
 )
 
-# 去掉 Python repr 的外层引号，并解码多行 problem_statement
-TEST_CMD="${TEST_CMD:1:${#TEST_CMD}-2}"
-TEST_FILES_CSV="${TEST_FILES_CSV:1:${#TEST_FILES_CSV}-2}"
+# 解码多行 problem_statement
 PROBLEM_STATEMENT="$(uv run python -c "import base64, sys; print(base64.b64decode(sys.argv[1]).decode('utf-8'))" "$PROBLEM_B64")"
 
 echo "============================================================"

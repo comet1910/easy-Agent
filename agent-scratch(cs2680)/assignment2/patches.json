@@ -1,0 +1,14 @@
+[
+  {
+    "instance_id": "mini_stats_01",
+    "model_patch": "diff --git a/stats.py b/stats.py\nindex 6ada071..3be1618 100644\n--- a/stats.py\n+++ b/stats.py\n@@ -1,4 +1,6 @@\n def mean(nums: list[float]) -> float:\n+    if not nums:\n+        raise ValueError('nums cannot be empty')\n     return sum(nums) / len(nums)\n \n def median(nums: list[float]) -> float:\n@@ -6,4 +8,6 @@ def median(nums: list[float]) -> float:\n         raise ValueError('nums cannot be empty')\n     s = sorted(nums)\n     mid = len(s) // 2\n-    return float(s[mid])\n+    if len(s) % 2 == 1:\n+        return float(s[mid])\n+    return (s[mid - 1] + s[mid]) / 2.0\n"
+  },
+  {
+    "instance_id": "mini_parser_01",
+    "model_patch": "diff --git a/parser_core.py b/parser_core.py\nindex 24b7960..7495537 100644\n--- a/parser_core.py\n+++ b/parser_core.py\n@@ -1,8 +1,15 @@\n def parse_line(line: str) -> tuple[str, str] | None:\n     s = line.strip()\n-    if not s:\n+    # 空行与 # 开头的整行注释直接忽略\n+    if not s or s.startswith('#'):\n+        return None\n+    # 只按第一个 '=' 拆分，值中允许出现 '='；键值两端空格需去除\n+    if '=' not in s:\n+        # 不含 '=' 的行不是有效配置项，忽略而非抛异常\n+        return None\n+    k, v = s.split('=', 1)\n+    k = k.strip()\n+    v = v.strip()\n+    if not k:\n         return None\n-    # Bug 1: 未忽略 # 开头的注释行\n-    # Bug 2: split('=') 未限制拆分次数，值中含 '=' 时会报错，且未去除键值两端空格\n-    k, v = s.split('=')\n     return k, v\n"
+  },
+  {
+    "instance_id": "mini_cache_01",
+    "model_patch": "diff --git a/lru.py b/lru.py\nindex 8b58d1d..ec7e847 100644\n--- a/lru.py\n+++ b/lru.py\n@@ -10,14 +10,17 @@ class LRUCache:\n     def get(self, key: str) -> int | None:\n         if key not in self._data:\n             return None\n-        # Bug 1: get 访问后忘记将 key 移动到最近使用端\n+        # 访问后将该 key 移动到最近使用端（OrderedDict 末尾）\n+        self._data.move_to_end(key)\n         return self._data[key]\n \n     def put(self, key: str, value: int) -> None:\n         if key in self._data:\n+            # 更新已存在的 key 时刷新其活跃度\n             self._data[key] = value\n+            self._data.move_to_end(key)\n             return\n         self._data[key] = value\n         if len(self._data) > self.capacity:\n-            # Bug 2: popitem(last=True) 淘汰了最新插入的，应该淘汰最久未使用的\n-            self._data.popitem(last=True)\n+            # 淘汰最久未使用的（OrderedDict 头部）\n+            self._data.popitem(last=False)\n"
+  }
+]

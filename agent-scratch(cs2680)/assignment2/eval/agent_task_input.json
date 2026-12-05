@@ -1,0 +1,35 @@
+[
+  {
+    "instance_id": "mini_stats_01",
+    "repo_path": "eval/repos/mini_stats",
+    "base_commit": "HEAD",
+    "difficulty": "easy",
+    "test_files": [
+      "test_stats.py"
+    ],
+    "test_cmd": "uv run pytest -q",
+    "problem_statement": "请运行 pytest 找出失败用例并修复 stats.py 中的问题，确保所有测试通过。"
+  },
+  {
+    "instance_id": "mini_parser_01",
+    "repo_path": "eval/repos/mini_parser",
+    "base_commit": "HEAD",
+    "difficulty": "medium",
+    "test_files": [
+      "test_loader.py"
+    ],
+    "test_cmd": "uv run pytest -q",
+    "problem_statement": "配置加载器无法正确处理 # 注释行、键值前后空格以及包含 '=' 的配置值。请排查相关代码并修复，确保测试全部通过。"
+  },
+  {
+    "instance_id": "mini_cache_01",
+    "repo_path": "eval/repos/mini_cache",
+    "base_commit": "HEAD",
+    "difficulty": "medium",
+    "test_files": [
+      "test_lru.py"
+    ],
+    "test_cmd": "uv run pytest -q",
+    "problem_statement": "LRUCache 的淘汰策略不符合最近最少使用（LRU）语义，请通过测试定位问题并修复 lru.py。"
+  }
+]
