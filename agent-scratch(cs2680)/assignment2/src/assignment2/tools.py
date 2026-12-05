@@ -1,0 +1,322 @@
+"""Mads-Loop 核心工具集（声明层 Schema + 本地执行层）。
+
+本模块采用 OpenAI Function Calling 标准的两层结构：
+1. 声明层（TOOL_SCHEMAS）：以 JSON Schema 形式描述工具名、功能与参数约束，
+   随每次请求发送给 LLM，指导模型生成结构化的 tool_calls。
+2. 执行层（各工具函数 + execute_tool）：在目标仓库目录（cwd）内安全执行工具调用，
+   并将结果统一格式化为字符串（Observation）回填给模型。
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+from typing import Any
+
+# ==============================================================================
+# 1. 工具声明层：发给 LLM 的 JSON Schema 列表
+#    每个条目必须符合 OpenAI tools API 的 {"type": "function", "function": {...}} 格式
+# ==============================================================================
+TOOL_SCHEMAS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "list_files",
+            "description": "列出仓库中指定目录下的文件和子目录（自动忽略 .git、__pycache__ 等无关目录）。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": "相对仓库根目录的路径，默认为 '.'",
+                    }
+                },
+                # path 为可选参数，不传时默认列出仓库根目录
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "description": "按行号范围读取文件内容，输出带行号。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "相对仓库根目录的文件路径"},
+                    "start_line": {"type": "integer", "description": "起始行号（从 1 开始，默认 1）"},
+                    "end_line": {"type": "integer", "description": "结束行号（包含，默认 200）"},
+                },
+                "required": ["path"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "grep_search",
+            "description": "在仓库中按关键词搜索文本，返回匹配的 文件路径:行号:内容。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "pattern": {"type": "string", "description": "要搜索的关键词或正则"},
+                    "path": {"type": "string", "description": "限定搜索的子目录或文件，默认为 '.'"},
+                },
+                "required": ["pattern"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "edit_file",
+            "description": "精准替换文件中的某段文本。old_str 必须在文件中唯一出现。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "相对仓库根目录的文件路径"},
+                    "old_str": {"type": "string", "description": "要被替换的原始文本（需完全匹配缩进与换行）"},
+                    "new_str": {"type": "string", "description": "替换后的新文本"},
+                },
+                "required": ["path", "old_str", "new_str"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "run_bash",
+            "description": "在仓库根目录执行 Shell 命令（如运行 pytest、git diff 等）。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "command": {"type": "string", "description": "要执行的 Shell 命令"},
+                },
+                "required": ["command"],
+            },
+        },
+    },
+]
+
+# 遍历目录时自动跳过的噪声目录，既节省 Token 又避免暴露无关构建产物
+IGNORE_DIRS = {".git", "__pycache__", ".venv", "venv", "node_modules", ".pytest_cache"}
+
+
+# ==============================================================================
+# 2. 安全路径校验与各具体工具实现
+# ==============================================================================
+def _safe_path(cwd: Path, rel_path: str) -> Path:
+    """将相对路径安全地解析到 cwd 内部，防止目录穿越（如 ../../etc/passwd）。
+
+    Args:
+        cwd: 目标代码仓库的根目录。
+        rel_path: 模型传入的相对路径字符串。
+
+    Returns:
+        校验通过后的绝对路径 Path 对象。
+
+    Raises:
+        ValueError: 当解析后的路径落在 cwd 之外时抛出。
+    """
+    target = (cwd / rel_path).resolve()
+    root = cwd.resolve()
+    # 既允许目标本身等于根目录，也允许目标位于根目录的子路径下；否则视为越界
+    if target != root and root not in target.parents:
+        raise ValueError(f"路径越界，禁止访问仓库外部: {rel_path}")
+    return target
+
+
+def list_files(cwd: Path, path: str = ".") -> str:
+    """递归列出指定目录下的文件相对路径，最多返回 200 条。
+
+    Args:
+        cwd: 仓库根目录。
+        path: 相对根目录的起始路径，默认 '.'。
+
+    Returns:
+        换行分隔的文件路径列表字符串，或错误/空目录提示。
+    """
+    target = _safe_path(cwd, path)
+    if not target.exists():
+        return f"Error: 路径不存在: {path}"
+    if target.is_file():
+        return str(target.relative_to(cwd.resolve()))
+
+    results: list[str] = []
+    for root, dirs, files in os.walk(target):
+        # 原地修改 dirs 列表（切片赋值），os.walk 将不再递归进入被过滤的目录
+        dirs[:] = sorted(d for d in dirs if d not in IGNORE_DIRS)
+        for f in sorted(files):
+            rel = (Path(root) / f).relative_to(cwd.resolve())
+            results.append(str(rel))
+            # 防止超大仓库一次性吐出数千个文件路径撑爆上下文
+            if len(results) >= 200:
+                results.append("... (结果超过 200 条已截断)")
+                return "\n".join(results)
+    return "\n".join(results) if results else "(空目录)"
+
+
+def read_file(cwd: Path, path: str, start_line: int = 1, end_line: int = 200) -> str:
+    """按 1-based 行号范围读取文件，并在每行前附加行号。
+
+    Args:
+        cwd: 仓库根目录。
+        path: 相对仓库根目录的文件路径。
+        start_line: 起始行号（从 1 开始，含边界）。
+        end_line: 结束行号（含边界，默认 200 以限制单次读取 Token 量）。
+
+    Returns:
+        带文件头与行号前缀的文本内容，或错误提示。
+    """
+    target = _safe_path(cwd, path)
+    if not target.is_file():
+        return f"Error: 文件不存在: {path}"
+    # errors="replace" 避免遇到非 UTF-8 字节时直接抛 UnicodeDecodeError
+    lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
+    total = len(lines)
+    # 边界钳制：保证 start >= 1，且 start <= end <= total
+    start = max(1, start_line)
+    end = min(total, max(start, end_line))
+    # 统一格式化为 "行号 | 原文"，方便模型定位报错行并在后续精准调用 edit_file
+    numbered = [f"{i:4d} | {lines[i - 1]}" for i in range(start, end + 1)]
+    header = f"File: {path} (lines {start}-{end} of {total})"
+    return header + "\n" + "\n".join(numbered)
+
+
+def grep_search(cwd: Path, pattern: str, path: str = ".") -> str:
+    """在指定目录或文件中递归搜索文本匹配行。
+
+    Args:
+        cwd: 仓库根目录。
+        pattern: 搜索关键词或基础正则表达式。
+        path: 限定搜索范围的相对路径，默认 '.'。
+
+    Returns:
+        最多前 50 条“相对路径:行号:匹配行内容”的结果字符串。
+    """
+    target = _safe_path(cwd, path)
+    if not target.exists():
+        return f"Error: 路径不存在: {path}"
+    # 调用系统 grep：-r 递归，-n 输出行号；设置 15s 超时防止正则回溯或大目录卡死
+    proc = subprocess.run(
+        ["grep", "-rn", "--exclude-dir=.git", "--exclude-dir=__pycache__", pattern, str(target)],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    # grep 约定：返回码 0 表示有匹配，1 表示无匹配，>=2 才是真正的执行错误
+    if proc.returncode not in (0, 1):
+        return f"Error: grep 执行失败: {proc.stderr.strip()}"
+    lines = proc.stdout.splitlines()
+    if not lines:
+        return "(无匹配结果)"
+    # 去掉绝对路径前缀，只暴露相对路径，既简洁又减少 Token 消耗
+    root_prefix = str(cwd.resolve()) + os.sep
+    cleaned = [line.replace(root_prefix, "", 1) for line in lines[:50]]
+    if len(lines) > 50:
+        cleaned.append(f"... (共 {len(lines)} 条，仅展示前 50 条)")
+    return "\n".join(cleaned)
+
+
+def edit_file(cwd: Path, path: str, old_str: str, new_str: str) -> str:
+    """使用唯一字符串匹配的方式精准修改文件内容。
+
+    相比整文件覆写，局部替换能大幅减少输出 Token 并降低模型改丢无关代码的风险；
+    强制要求 old_str 唯一出现，可避免误改同名片段。
+
+    Args:
+        cwd: 仓库根目录。
+        path: 相对仓库根目录的文件路径。
+        old_str: 待替换的原始文本片段。
+        new_str: 替换后的新文本片段。
+
+    Returns:
+        操作成功提示或可指导模型自纠的错误提示。
+    """
+    target = _safe_path(cwd, path)
+    if not target.is_file():
+        return f"Error: 文件不存在: {path}"
+    content = target.read_text(encoding="utf-8")
+    count = content.count(old_str)
+    if count == 0:
+        return f"Error: 未在 {path} 中找到 old_str，请先用 read_file 核对原文和缩进。"
+    if count > 1:
+        return f"Error: old_str 在 {path} 中匹配到 {count} 处，请提供更多上下文使其唯一。"
+    # count == 1 时执行单次精确替换并写回磁盘
+    updated = content.replace(old_str, new_str, 1)
+    target.write_text(updated, encoding="utf-8")
+    return f"OK: 已成功更新 {path}。"
+
+
+def run_bash(cwd: Path, command: str) -> str:
+    """在仓库根目录下执行任意 Shell 命令并返回退出码与输出。
+
+    Args:
+        cwd: 命令执行的工作目录（仓库根目录）。
+        command: 要执行的 Shell 命令字符串（如 'pytest'、'git diff'）。
+
+    Returns:
+        包含 exit_code、stdout、stderr 的汇总文本（超长时截断）。
+    """
+    try:
+        proc = subprocess.run(
+            command,
+            shell=True,
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            # 必须设置超时，防止交互式命令或死循环测试永久阻塞 Agent Loop
+            timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        return "Error: 命令执行超时（>30s）。"
+
+    # 显式返回 exit_code，帮助模型准确判断测试/构建是否成功
+    output = f"exit_code: {proc.returncode}\n"
+    if proc.stdout:
+        output += f"--- stdout ---\n{proc.stdout}\n"
+    if proc.stderr:
+        output += f"--- stderr ---\n{proc.stderr}\n"
+    # 简单截断，防止单次测试日志撑爆上下文（Step 2 会升级为头尾保留）
+    if len(output) > 8000:
+        output = output[:8000] + "\n... (输出过长已截断)"
+    return output.strip()
+
+
+# ==============================================================================
+# 3. 工具统一分发入口
+# ==============================================================================
+def execute_tool(name: str, args: dict[str, Any], cwd: Path) -> str:
+    """根据工具名称将调用路由到对应的本地执行函数，并统一兜底异常。
+
+    Args:
+        name: 模型请求的 tool_call 函数名。
+        args: 已解析的 JSON 参数字典。
+        cwd: 目标仓库根目录。
+
+    Returns:
+        工具执行结果字符串（正常输出或以 'Error:' 开头的错误信息）。
+    """
+    try:
+        if name == "list_files":
+            return list_files(cwd, path=args.get("path", "."))
+        if name == "read_file":
+            return read_file(
+                cwd,
+                path=args["path"],
+                start_line=int(args.get("start_line", 1)),
+                end_line=int(args.get("end_line", 200)),
+            )
+        if name == "grep_search":
+            return grep_search(cwd, pattern=args["pattern"], path=args.get("path", "."))
+        if name == "edit_file":
+            return edit_file(cwd, path=args["path"], old_str=args["old_str"], new_str=args["new_str"])
+        if name == "run_bash":
+            return run_bash(cwd, command=args["command"])
+        return f"Error: 未知工具名 '{name}'"
+    except Exception as e:
+        # 核心容错原则：绝不让工具异常（如缺参 KeyError、路径越界 ValueError 等）
+        # 直接打崩整个 Agent Loop，而是把错误信息作为 Observation 返给模型让其自纠
+        return f"Error: 工具 {name} 执行异常: {type(e).__name__}: {e}"
