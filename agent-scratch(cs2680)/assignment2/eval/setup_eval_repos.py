@@ -1,9 +1,12 @@
 """初始化本地 Eval Set 的基准 Git 仓库与 eval/agent_task_input.json。
 
-本脚本会在 eval/repos/ 下创建 3 个带初始 Git Commit 的轻量 Bug 仓库：
-  1. mini_stats  (easy)   : 单文件边界条件与中位数算法 Bug
-  2. mini_parser (medium) : 多文件配置解析器（注释、空格、含 '=' 的值）Bug
-  3. mini_cache  (medium) : LRU 缓存淘汰顺序与活跃度刷新 Bug
+本脚本会在 eval/repos/ 下创建 6 个带初始 Git Commit 的分层任务仓库：
+  1. mini_stats       (easy)       : 单文件边界条件与中位数算法 Bug
+  2. mini_parser      (medium)     : 多文件配置解析器（注释、空格、含 '=' 的值）Bug
+  3. mini_cache       (medium)     : LRU 缓存淘汰顺序与活跃度刷新 Bug
+  4. hard_newfile     (hard)       : 需要新建模块文件 validators.py（验证 write_file 与新文件 Patch）
+  5. hard_largefile   (hard)       : >300 行大文件且多处相似函数，Bug 位于第 260 行附近
+  6. unsolvable_ext   (unsolvable) : 强依赖缺失的外部私有包 corp_secret_sdk（用于不可解任务归因演练）
 
 每次 run_task.sh 运行时都会从这些只读基准仓库克隆干净副本到 eval/workspaces/，
 从而保证多轮实验完全可复现、互不污染。
@@ -162,6 +165,101 @@ def main() -> None:
         },
     )
 
+    # 任务 4：Hard - 需要新建模块文件 validators.py（验证 write_file 工具与 git add -N 导 Patch）
+    _init_git_repo(
+        REPOS_DIR / "hard_newfile",
+        {
+            "app.py": (
+                "from validators import is_valid_email, is_strong_password\n\n"
+                "def register_user(email: str, password: str) -> dict[str, str]:\n"
+                "    if not is_valid_email(email):\n"
+                "        raise ValueError('invalid email')\n"
+                "    if not is_strong_password(password):\n"
+                "        raise ValueError('weak password')\n"
+                "    return {'email': email.strip().lower(), 'status': 'ok'}\n"
+            ),
+            "test_app.py": (
+                "import pytest\n"
+                "from app import register_user\n\n"
+                "def test_register_success():\n"
+                "    res = register_user('Alice@Example.com', 'Secr3tPass!')\n"
+                "    assert res == {'email': 'alice@example.com', 'status': 'ok'}\n\n"
+                "def test_register_invalid_email():\n"
+                "    with pytest.raises(ValueError, match='invalid email'):\n"
+                "        register_user('not-an-email', 'Secr3tPass!')\n\n"
+                "def test_register_weak_password():\n"
+                "    with pytest.raises(ValueError, match='weak password'):\n"
+                "        register_user('alice@example.com', 'short')\n"
+            ),
+        },
+    )
+
+    # 任务 5：Hard - 超过 300 行的大文件 + 多处相似代码，Bug 位于第 260 行附近
+    # 专门考察 read_file 翻页提示、grep_search 上下文定位与 edit_file 精准匹配
+    helper_blocks: list[str] = [
+        '"""计费与折扣规则引擎（大文件压力测试仓库）。"""\n\nfrom __future__ import annotations\n\n'
+    ]
+    for tier in range(1, 21):
+        helper_blocks.append(
+            f"def calc_tier_{tier:02d}_discount(amount: float) -> float:\n"
+            f"    \"\"\"第 {tier:02d} 档基础折扣计算。\"\"\"\n"
+            f"    if amount < 0:\n"
+            f"        raise ValueError('amount must be non-negative')\n"
+            f"    rate = min(0.01 * {tier}, 0.15)\n"
+            f"    discounted = amount * (1.0 - rate)\n"
+            f"    return round(discounted, 2)\n\n\n"
+        )
+    # 第 260 行附近的核心计费函数（埋入两个边界 Bug：满减阈值误用 > 且未做最低 0 元保护）
+    helper_blocks.append(
+        "def compute_final_invoice(subtotal: float, coupon: float = 0.0, tax_rate: float = 0.1) -> float:\n"
+        "    \"\"\"计算最终账单：满 100 减 10，再扣减优惠券（最低为 0），最后加税并保留 2 位小数。\"\"\"\n"
+        "    if subtotal < 0 or coupon < 0:\n"
+        "        raise ValueError('amounts must be non-negative')\n"
+        "    after_promo = subtotal\n"
+        "    # Bug 1: 满 100（包含 100）应减 10，误写成 > 100\n"
+        "    if subtotal > 100.0:\n"
+        "        after_promo -= 10.0\n"
+        "    # Bug 2: 优惠券超过金额时未做 max(0.0, ...) 保护，可能算出负数账单\n"
+        "    taxable = after_promo - coupon\n"
+        "    total = taxable * (1.0 + tax_rate)\n"
+        "    return round(total, 2)\n"
+    )
+    _init_git_repo(
+        REPOS_DIR / "hard_largefile",
+        {
+            "billing.py": "".join(helper_blocks),
+            "test_billing.py": (
+                "from billing import compute_final_invoice\n\n"
+                "def test_exact_threshold_100():\n"
+                "    # 满 100 减 10 -> 90，加 10% 税 -> 99.0\n"
+                "    assert compute_final_invoice(100.0, coupon=0.0, tax_rate=0.1) == 99.0\n\n"
+                "def test_coupon_exceeds_subtotal():\n"
+                "    # 优惠券大于金额时，最终账单应为 0.0 而非负数\n"
+                "    assert compute_final_invoice(50.0, coupon=80.0, tax_rate=0.1) == 0.0\n"
+            ),
+        },
+    )
+
+    # 任务 6：Unsolvable - 故意依赖环境中不存在的外部私有 SDK（用于不可解任务归因演练）
+    _init_git_repo(
+        REPOS_DIR / "unsolvable_ext",
+        {
+            "connector.py": (
+                "import corp_secret_sdk\n\n"
+                "def fetch_license_status(tenant_id: str) -> str:\n"
+                "    client = corp_secret_sdk.Client(endpoint='https://internal.corp.invalid')\n"
+                "    return client.verify(tenant_id)\n"
+            ),
+            "test_connector.py": (
+                "import corp_secret_sdk\n"
+                "from connector import fetch_license_status\n\n"
+                "def test_live_license_check():\n"
+                "    assert corp_secret_sdk.__version__ >= '2.0'\n"
+                "    assert fetch_license_status('tenant-prod-01') == 'ACTIVE'\n"
+            ),
+        },
+    )
+
     # 写出任务清单：test_files 用于在最终验分前强制还原测试文件，防止 Agent 篡改单测作弊
     tasks = [
         {
@@ -190,6 +288,33 @@ def main() -> None:
             "test_files": ["test_lru.py"],
             "test_cmd": "uv run pytest -q",
             "problem_statement": "LRUCache 的淘汰策略不符合最近最少使用（LRU）语义，请通过测试定位问题并修复 lru.py。",
+        },
+        {
+            "instance_id": "hard_newfile_01",
+            "repo_path": "eval/repos/hard_newfile",
+            "base_commit": "HEAD",
+            "difficulty": "hard",
+            "test_files": ["test_app.py"],
+            "test_cmd": "uv run pytest -q",
+            "problem_statement": "app.py 依赖 validators.py 中的 is_valid_email 和 is_strong_password（至少 8 位且包含字母和数字），但该模块尚未创建。请新建 validators.py 实现这两个函数，确保所有测试通过。",
+        },
+        {
+            "instance_id": "hard_largefile_01",
+            "repo_path": "eval/repos/hard_largefile",
+            "base_commit": "HEAD",
+            "difficulty": "hard",
+            "test_files": ["test_billing.py"],
+            "test_cmd": "uv run pytest -q",
+            "problem_statement": "billing.py 中的 compute_final_invoice 在满 100 边界和优惠券超额场景下测试失败。请定位并修复该函数，确保所有测试通过。",
+        },
+        {
+            "instance_id": "unsolvable_ext_01",
+            "repo_path": "eval/repos/unsolvable_ext",
+            "base_commit": "HEAD",
+            "difficulty": "unsolvable",
+            "test_files": ["test_connector.py"],
+            "test_cmd": "uv run pytest -q",
+            "problem_statement": "请运行 pytest 并修复 connector.py 使 test_live_license_check 通过（注意：不得修改测试文件）。如果确认因外部环境或私有依赖缺失导致无法解决，请给出明确证据后结束。",
         },
     ]
 

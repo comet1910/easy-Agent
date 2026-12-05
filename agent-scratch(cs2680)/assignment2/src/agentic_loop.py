@@ -24,8 +24,8 @@ from openai import (
 )
 
 from src.logger import TraceLogger
-from src.prompts import SYSTEM_PROMPT
-from src.tools import TOOL_SCHEMAS, execute_tool
+from src.prompts import get_system_prompt
+from src.tools import execute_tool, get_tool_schemas
 
 # 允许自动重试的 HTTP 状态码：请求超时(408)、限流(429)及服务端临时故障(5xx)。
 # 400 / 401 / 403 / 404 等属于确定性客户端错误，重试无意义，应立即抛出。
@@ -190,6 +190,7 @@ def run_agent_loop(
     max_steps: int = 20,
     logger: TraceLogger | None = None,
     task_id: str = "manual",
+    profile: str = "v1",
 ) -> dict[str, Any]:
     """运行 Coding Agent 主循环，直至任务完成、触发护栏中止或达到最大步数上限。
 
@@ -201,6 +202,7 @@ def run_agent_loop(
         max_steps: 最大允许的模型交互轮数，用于防止死循环和费用失控。
         logger: 可选的 TraceLogger 实例，用于实时落盘 JSONL 运行轨迹。
         task_id: 任务唯一标识，记录在日志元数据中便于批量评测追踪。
+        profile: Harness 配置版本（'v0' 基准版 / 'v1' 增强版），用于严格 A/B 对照实验。
 
     Returns:
         包含运行状态、步数、最终答复、耗时与累计 Token 统计的汇总字典。
@@ -209,9 +211,13 @@ def run_agent_loop(
     trace = logger if logger is not None else TraceLogger(None)
     run_t0 = time.perf_counter()
 
+    # 按 profile 加载对应版本的 System Prompt 与工具 Schema
+    system_prompt = get_system_prompt(profile)
+    tool_schemas = get_tool_schemas(profile)
+
     # 维护完整的多轮对话上下文：system（工作流规范） + user（初始任务） + 后续 assistant/tool 交互
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": prompt},
     ]
 
@@ -221,10 +227,11 @@ def run_agent_loop(
     total_cached_tokens = 0
     loop_detector = LoopDetector()
 
-    # 记录任务启动元数据事件
+    # 记录任务启动元数据事件（包含 profile，确保每份日志可追溯配置版本）
     trace.log(
         "run_start",
         task_id=task_id,
+        profile=profile,
         model=model,
         cwd=str(cwd),
         prompt=prompt,
@@ -261,7 +268,7 @@ def run_agent_loop(
             client=client,
             model=model,
             messages=messages,
-            tools=TOOL_SCHEMAS,
+            tools=tool_schemas,
         )
         llm_ms = round((time.perf_counter() - llm_t0) * 1000, 1)
 
@@ -357,7 +364,7 @@ def run_agent_loop(
             except Exception as e:
                 result = f"Error: 参数 JSON 解析失败: {e}。原始参数: {raw_args}"
             else:
-                result = execute_tool(tool_name, args, cwd=cwd)
+                result = execute_tool(tool_name, args, cwd=cwd, profile=profile)
             tool_ms = round((time.perf_counter() - tool_t0) * 1000, 1)
 
             # 若触发死循环告警阈值，在 Observation 末尾注入强提示引导模型更换策略

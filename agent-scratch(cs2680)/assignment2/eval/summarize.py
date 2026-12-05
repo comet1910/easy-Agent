@@ -108,6 +108,7 @@ def main() -> None:
                 "instance_id": iid,
                 "difficulty": task.get("difficulty", "-"),
                 "passed": bool(result.get("passed", False)),
+                "patch_lines": int(result.get("patch_lines", 0)),
                 "status": trace["status"],
                 "steps": trace["steps"],
                 "total_tokens": trace["prompt_tokens"] + trace["completion_tokens"],

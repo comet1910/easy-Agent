@@ -45,12 +45,12 @@
 | `hard_largefile_01` | Harness 缺陷 | 目标文件超过 300 行且包含多处相似代码块（Bug 在第 260 行附近）。默认 `read_file` 只读 1～200 行，且 `edit_file` 匹配失败时缺少上下文提示，容易导致模型改错或反复 `edit_file` 报错。 |
 | `unsolvable_ext_01` | 任务不可解 | 测试强依赖一个本地不存在的私有包（如 `import corp_secret_sdk`）或要求连接离线环境无法访问的内部接口，无论 Harness 怎么改都无法通过，用于演练“用日志证明任务不可解”。 |
 
-补充完题目后，运行并**务必备份 v0 的完整现场（成绩单 + 原始日志）**：
+补充完题目后，**务必用初始 `v0` 配置在同一批 6 道题上跑出严格对齐的 Baseline**，并备份成绩单与原始日志（切忌拿“3 题 v0”对比“6 题 v1”）：
 
 ```bash
 cd assignment2
 uv run python eval/setup_eval_repos.py
-./run_all.sh
+HARNESS_PROFILE=v0 ./run_all.sh
 
 # 备份 v0 成绩单与原始日志，作为后续严格 A/B 对比的基准
 cp eval/baseline_summary.json eval/baseline_v0.json
@@ -159,58 +159,57 @@ uv run python eval/diagnose.py
 
 ## 4. 小步快跑实施 Harness 针对性迭代（v0 → v1）
 
-**工程铁律：每次只改 1～2 个有日志支撑的明确假设，改完立刻重跑 `./run_all.sh` 验证前后变化。**
+**工程铁律：控制变量——必须在完全相同的任务集、同一模型下，通过 `HARNESS_PROFILE=v0|v1`（或 `--profile`）开关严格对比改前改后的效果。**
 
-下面列出 CS2680 A2 中最常见、收益最高的 **4 项 Harness 改进**（根据你自己的诊断结果按需实施）：
+下面列出 CS2680 A2 中最常见、收益最高的 **5 项 Harness 与评测管道改进**（根据你自己的诊断结果按需实施）：
 
 ### 改进 A：新增 `write_file` 工具 + 导出 Patch 前跟踪新文件
-- **解决痛点**：需要新建文件时，模型只能用 `run_bash` 拼 `cat << 'EOF'`，极易出现引号转义错误；且 `git diff` 默认忽略 untracked 新文件导致 Patch 为空。
+- **解决痛点**：需要新建文件时，模型只能用 `run_bash` 拼 `cat << 'EOF'`，极易出现引号转义错误；且 `git diff` 默认忽略 untracked 新文件导致 Patch 为空（`patch_lines=0`）。
 - **改法**：
   1. 在 `src/tools.py` 的 `TOOL_SCHEMAS`、`REQUIRED_ARGS`、`execute_tool` 中新增 `write_file(path, content)`（内部先走 `_safe_path` 校验，再 `target.parent.mkdir(parents=True, exist_ok=True)` 并写入内容）。
-  2. 在 `run_task.sh` 导出 Patch 前，加一行 `git add -N .`（`--intent-to-add`，让新建文件也被 `git diff` 完整记录进 `.patch`）。
+  2. 在 `run_task.sh` 导出 Patch 前，先清理缓存再执行 `git add -N .`（`--intent-to-add`，让新建文件也被 `git diff` 完整记录进 `.patch`）。
 
 ### 改进 B：升级 `edit_file` 匹配失败时的“相近行提示”
 - **解决痛点**：`edit_file` 返回 `未找到 old_str` 后，模型常常盲猜空格再重试 2～3 次。
-- **改法**：在 `src/tools.py` 的 `edit_file` 报错分支中，取 `old_str` 的第一行非空文本，用 `difflib.get_close_matches` 或子串扫描定位文件中最接近的 1～2 处行号，把附近 ±3 行带行号内容附在错误信息里，让模型下一轮一次改准。
+- **改法**：在 `src/tools.py` 的 `edit_file` 报错分支中，取 `old_str` 的第一行非空文本，用 `difflib.get_close_matches` 定位文件中最接近的行号，把附近 ±3 行带行号内容附在错误信息里，让模型下一轮一次改准。
 
-### 改进 C：让 `grep_search` 支持上下文行（`-C 2`）
-- **解决痛点**：单行匹配经常看不清函数签名和缩进，迫使模型多花一轮 `read_file`。
-- **改法**：在 `grep_search` 中增加可选参数 `context_lines: int = 0`（对应 `grep -C`），并在 `read_file` 的输出末尾当 `end < total` 时显式提示 `... (文件共 {total} 行，剩余 {total - end} 行可指定 start_line={end + 1} 继续读取)`。
+### 改进 C：让 `grep_search` 支持上下文行（`-C`）+ `read_file` 续读提示
+- **解决痛点**：单行匹配经常看不清函数签名和缩进，迫使模型多花一轮 `read_file`；大文件读完前 200 行后容易遗漏后半段。
+- **改法**：在 `grep_search` 中增加可选参数 `context_lines: int = 0`（对应 `grep -C`），并在 `read_file` 的输出末尾当 `end < total` 时显式提示 `... (文件共 {total} 行，剩余 {total - end} 行，可指定 start_line={end + 1} 继续读取)`。
 
 ### 改进 D：基于失败日志迭代 `src/prompts.py`
 - 根据你实际观察到的坏习惯补充精准约束，例如：
   - 禁止未运行测试就结束任务；
+  - 新建模块优先使用 `write_file`；
   - 当 `edit_file` 报错时，必须核对准确原文后再改，禁止连续盲试；
-  - 若确认问题由外部缺失依赖或无法满足的环境条件导致，明确报告阻塞原因并停止无效重试。
+  - 若确认问题源于外部私有依赖缺失，**禁止盲目用 `pip/uv install` 联网安装不存在的包或大范围扫盘超时**，明确报告阻塞证据并立即止损。
 
-### 验证 v1 并与 v0 做量化对比
+### 改进 E：升级 `run_task.sh` 为严格 Patch 判分（杜绝“空 Patch 假通过”）
+- **解决痛点**：如果直接在 Agent 修改过的工作区跑 `pytest`，即使 `git diff` 导出的是 0 行空 Patch（例如未跟踪的新建文件），测试也可能在脏工作区“假通过”。
+- **改法**：对齐 SWE-bench / CS2680 判分机制，在 `run_task.sh` 第 5 步新建临时干净目录 `eval/workspaces/<id>__verify`，执行 `git apply "$PATCH_FILE"`（若 Patch 为空或 apply 失败直接判 `FAIL`），再强制 `git checkout` 还原测试文件并运行 `pytest`，最后清理 `__verify` 目录。
+
+### 使用 `HARNESS_PROFILE` 跑严格对照实验并量化对比
+
+在 `src/prompts.py`、`src/tools.py`、`src/agentic_loop.py`、`src/cli.py` 与 `run_task.sh` 中接入 `HARNESS_PROFILE=v0|v1` 开关后，按以下 3 步完成严格 A/B 实验：
 
 ```bash
 cd assignment2
-./run_all.sh
+
+# 1. 跑真正的 v0（旧版 Harness）
+HARNESS_PROFILE=v0 ./run_all.sh
+cp eval/baseline_summary.json eval/baseline_v0.json
+rm -rf madsLoop_logs_v0 && cp -r madsLoop_logs madsLoop_logs_v0
+
+# 2. 跑真正的 v1（增强版 Harness）
+HARNESS_PROFILE=v1 ./run_all.sh
 cp eval/baseline_summary.json eval/baseline_v1.json
 rm -rf madsLoop_logs_v1 && cp -r madsLoop_logs madsLoop_logs_v1
+
+# 3. 运行对比脚本查看 Pass Rate / Steps / Patch Lines / Latency / Tokens 差异
+uv run python eval/compare_versions.py
 ```
 
-用一条 Python 命令对比 `v0` 与 `v1` 的核心变化：
-
-```bash
-uv run python -c '
-import json
-v0 = json.loads(open("eval/baseline_v0.json").read())
-v1 = json.loads(open("eval/baseline_v1.json").read())
-m0 = {t["instance_id"]: t for t in v0["tasks"]}
-m1 = {t["instance_id"]: t for t in v1["tasks"]}
-print("Pass Rate:", v0["passed_tasks"], "/", v0["total_tasks"], "->", v1["passed_tasks"], "/", v1["total_tasks"])
-print("Avg Steps:", v0["avg_steps"], "->", v1["avg_steps"])
-print("Total Tokens:", v0["total_tokens"], "->", v1["total_tokens"], "\n")
-for iid in m1:
-    p0 = m0.get(iid, {}).get("passed", False)
-    p1 = m1[iid]["passed"]
-    tag = "FIXED!" if (not p0 and p1) else ("REGRESSED!" if (p0 and not p1) else "SAME")
-    print(f"{iid:22s} | v0={str(p0):5s} -> v1={str(p1):5s} | {tag}")
-'
-```
+> **实验复盘提醒**：使用强商业模型跑轻量级仓库时，前几道基础题在 `v0` 上也可能通过；此时不要只看 `Pass Rate`，务必重点对比 **`patch_lines`（是否空 Patch）**、**单题耗时与 `tool_s`（是否触发 `run_bash` 越界扫盘或 60s 超时）**、**`steps`** 与 **`total_tokens`**。
 
 ---
 
@@ -289,7 +288,8 @@ CS2680 官方要求 Write-up 严格控制在 **1 页 PDF** 内——这意味着
 - **控制循环与护栏（`src/agentic_loop.py`）**：
   - 加入 429/5xx 指数退避重试、`LoopDetector` 死循环打断/中止、以及旧长工具输出安全折叠。
 - **Prompt 与评测管道（`src/prompts.py` / `run_task.sh`）**：
-  - 强制“先复现、再修改、后回归”；评测前强制 `git checkout` 还原测试文件防作弊，导出前 `git add -N .` 捕获新文件。
+  - 强制“先复现、再修改、后回归”及遇到外部私有依赖缺失时禁止盲目 `pip/uv install` 止损。
+  - 升级为严格 Patch 判分：导出前 `git add -N .` 捕获新文件，在全新干净目录 `git apply` 后强制还原测试文件再跑 `pytest`，彻底杜绝“空 Patch 假通过”。
 
 ## 4. 从失败到通过的典型诊断闭环（Task Improvements）
 1. **`<task_1>`（v0 Fail → v1 Pass）**：

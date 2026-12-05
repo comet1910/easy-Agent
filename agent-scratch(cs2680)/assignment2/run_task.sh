@@ -18,6 +18,7 @@ if [ $# -lt 1 ]; then
 fi
 
 INSTANCE_ID="$1"
+PROFILE="${HARNESS_PROFILE:-v1}"
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TASK_FILE="$ROOT_DIR/eval/agent_task_input.json"
 WORK_DIR="$ROOT_DIR/eval/workspaces/$INSTANCE_ID"
@@ -47,7 +48,7 @@ PY
 PROBLEM_STATEMENT="$(uv run python -c "import base64, sys; print(base64.b64decode(sys.argv[1]).decode('utf-8'))" "$PROBLEM_B64")"
 
 echo "============================================================"
-echo "[run_task] 开始执行任务: $INSTANCE_ID"
+echo "[run_task] 开始执行任务: $INSTANCE_ID (profile=$PROFILE)"
 echo "============================================================"
 
 # 2. 重建干净的隔离工作区，并清理该任务上一次残留的日志（避免追加混入旧记录）
@@ -60,25 +61,59 @@ set +e
 uv run python -m src.cli \
   --cwd "$WORK_DIR" \
   --task-id "$INSTANCE_ID" \
+  --profile "$PROFILE" \
   --log \
   --max-steps 20 \
   -p "$PROBLEM_STATEMENT"
 AGENT_EXIT=$?
 set -e
 
-# 4. 导出标准 git diff Patch（只记录工作区相对基准 Commit 的改动）
-(cd "$WORK_DIR" && git diff > "$PATCH_FILE")
-
-# 5. 防作弊校验：在运行验收测试前强制还原测试文件，防止 Agent 通过改单测“假通过”
-if [ -n "$TEST_FILES_CSV" ]; then
-  IFS=',' read -ra TFILES <<< "$TEST_FILES_CSV"
-  (cd "$WORK_DIR" && git checkout -- "${TFILES[@]}")
+# 4. 导出标准 git diff Patch
+#    - v0: 原始行为，直接 git diff（无法捕获未跟踪的新建文件）
+#    - v1: 先清理缓存并 git add -N .（intent-to-add），确保新建文件完整进入 Patch
+if [ "$PROFILE" = "v0" ]; then
+  (cd "$WORK_DIR" && git diff > "$PATCH_FILE")
+else
+  (cd "$WORK_DIR" && rm -rf .pytest_cache __pycache__ && git add -N . && git diff > "$PATCH_FILE")
 fi
 
-set +e
-TEST_OUTPUT="$(cd "$WORK_DIR" && eval "$TEST_CMD" 2>&1)"
-TEST_EXIT=$?
-set -e
+# 5. 严格 Patch 判分（对齐 SWE-bench / CS2680 评测标准）：
+#    在一个全新的干净克隆目录中 git apply 导出的 Patch，再强制还原测试文件并运行验收测试。
+#    这样可彻底杜绝“空 Patch 假通过”或“未跟踪文件污染工作区”导致的误判。
+VERIFY_DIR="$ROOT_DIR/eval/workspaces/${INSTANCE_ID}__verify"
+rm -rf "$VERIFY_DIR"
+git clone -q "$ROOT_DIR/$REPO_PATH" "$VERIFY_DIR"
+(cd "$VERIFY_DIR" && git checkout -q "$BASE_COMMIT")
+
+TEST_EXIT=1
+TEST_OUTPUT=""
+
+if [ ! -s "$PATCH_FILE" ]; then
+  TEST_OUTPUT="Error: 导出的 Patch 为空（0 行），按 SWE-bench 标准直接判为失败。"
+else
+  set +e
+  APPLY_OUTPUT="$(cd "$VERIFY_DIR" && git apply "$PATCH_FILE" 2>&1)"
+  APPLY_EXIT=$?
+  set -e
+
+  if [ "$APPLY_EXIT" -ne 0 ]; then
+    TEST_OUTPUT="Error: git apply 失败（exit=${APPLY_EXIT}）:\n${APPLY_OUTPUT}"
+  else
+    # 防作弊校验：强制还原测试文件，防止 Agent 通过修改单测“假通过”
+    if [ -n "$TEST_FILES_CSV" ]; then
+      IFS=',' read -ra TFILES <<< "$TEST_FILES_CSV"
+      (cd "$VERIFY_DIR" && git checkout -- "${TFILES[@]}")
+    fi
+
+    set +e
+    TEST_OUTPUT="$(cd "$VERIFY_DIR" && eval "$TEST_CMD" 2>&1)"
+    TEST_EXIT=$?
+    set -e
+  fi
+fi
+
+# 清理临时验分目录，保持 workspaces 整洁
+rm -rf "$VERIFY_DIR"
 
 PASSED="false"
 if [ "$TEST_EXIT" -eq 0 ]; then

@@ -1,0 +1,38 @@
+diff --git a/validators.py b/validators.py
+new file mode 100644
+index 0000000..b2b667f
+--- /dev/null
++++ b/validators.py
+@@ -0,0 +1,31 @@
++"""校验工具函数。"""
++
++import re
++
++# 简化的邮箱校验规则：本地部分@域名，域名至少包含一个点，顶级域名至少两位字母。
++_EMAIL_RE = re.compile(r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$')
++
++
++def is_valid_email(email: str) -> bool:
++    """判断 email 是否为格式合法的邮箱地址。"""
++    if not isinstance(email, str):
++        return False
++    value = email.strip()
++    if not value or len(value) > 254:
++        return False
++    # 不允许连续的点、以点开头或结尾的本地部分
++    local_part = value.split('@', 1)[0]
++    if local_part.startswith('.') or local_part.endswith('.') or '..' in local_part:
++        return False
++    return bool(_EMAIL_RE.match(value))
++
++
++def is_strong_password(password: str) -> bool:
++    """密码至少 8 位，且同时包含字母和数字。"""
++    if not isinstance(password, str):
++        return False
++    if len(password) < 8:
++        return False
++    has_letter = any(ch.isalpha() for ch in password)
++    has_digit = any(ch.isdigit() for ch in password)
++    return has_letter and has_digit
+\ No newline at end of file

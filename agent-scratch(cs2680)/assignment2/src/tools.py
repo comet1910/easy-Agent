@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import difflib
 import os
 import subprocess
 from pathlib import Path
@@ -57,12 +58,16 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "grep_search",
-            "description": "在仓库中按关键词搜索文本，返回匹配的 文件路径:行号:内容。",
+            "description": "在仓库中按关键词搜索文本，返回匹配的 文件路径:行号:内容，可选返回前后上下文行。",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "pattern": {"type": "string", "description": "要搜索的关键词或正则"},
                     "path": {"type": "string", "description": "限定搜索的子目录或文件，默认为 '.'"},
+                    "context_lines": {
+                        "type": "integer",
+                        "description": "每条匹配前后额外展示的上下文行数（默认 0，建议 0~3）",
+                    },
                 },
                 "required": ["pattern"],
             },
@@ -87,6 +92,21 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "write_file",
+            "description": "创建新文件或完整覆盖写入文件内容（自动创建缺失的父目录）。新建模块时优先使用本工具。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "相对仓库根目录的文件路径"},
+                    "content": {"type": "string", "description": "要写入的完整文件内容"},
+                },
+                "required": ["path", "content"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "run_bash",
             "description": "在仓库根目录执行 Shell 命令（如运行 pytest、git diff 等）。",
             "parameters": {
@@ -104,13 +124,54 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
 IGNORE_DIRS = {".git", "__pycache__", ".venv", "venv", "node_modules", ".pytest_cache"}
 
 # 各工具的必填参数声明，用于在执行前做统一参数校验，向模型返回可读的缺参提示
-REQUIRED_ARGS: dict[str, tuple[str, ...]] = {
+REQUIRED_ARGS_V0: dict[str, tuple[str, ...]] = {
     "list_files": (),
     "read_file": ("path",),
     "grep_search": ("pattern",),
     "edit_file": ("path", "old_str", "new_str"),
     "run_bash": ("command",),
 }
+
+REQUIRED_ARGS: dict[str, tuple[str, ...]] = {
+    **REQUIRED_ARGS_V0,
+    "write_file": ("path", "content"),
+}
+
+
+def get_tool_schemas(profile: str = "v1") -> list[dict[str, Any]]:
+    """根据 Harness 配置版本返回发给模型的工具 Schema 列表。
+
+    - v0: 仅包含初始 5 个基础工具（无 write_file，且 grep_search 不暴露 context_lines）
+    - v1: 包含全部 6 个工具及增强参数
+    """
+    if profile != "v0":
+        return TOOL_SCHEMAS
+    v0_schemas: list[dict[str, Any]] = []
+    for item in TOOL_SCHEMAS:
+        name = item["function"]["name"]
+        if name == "write_file":
+            continue
+        if name == "grep_search":
+            v0_schemas.append(
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "grep_search",
+                        "description": "在仓库中按关键词搜索文本，返回匹配的 文件路径:行号:内容。",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "pattern": {"type": "string", "description": "要搜索的关键词或正则"},
+                                "path": {"type": "string", "description": "限定搜索的子目录或文件，默认为 '.'"},
+                            },
+                            "required": ["pattern"],
+                        },
+                    },
+                }
+            )
+            continue
+        v0_schemas.append(item)
+    return v0_schemas
 
 
 def truncate_output(
@@ -200,7 +261,13 @@ def list_files(cwd: Path, path: str = ".") -> str:
     return "\n".join(results) if results else "(空目录)"
 
 
-def read_file(cwd: Path, path: str, start_line: int = 1, end_line: int = 200) -> str:
+def read_file(
+    cwd: Path,
+    path: str,
+    start_line: int = 1,
+    end_line: int = 200,
+    show_remaining_hint: bool = True,
+) -> str:
     """按 1-based 行号范围读取文件，并在每行前附加行号。
 
     Args:
@@ -208,6 +275,7 @@ def read_file(cwd: Path, path: str, start_line: int = 1, end_line: int = 200) ->
         path: 相对仓库根目录的文件路径。
         start_line: 起始行号（从 1 开始，含边界）。
         end_line: 结束行号（含边界，默认 200 以限制单次读取 Token 量）。
+        show_remaining_hint: 未读到文件末尾时是否附加剩余行与续读行号提示（v1 开启，v0 关闭）。
 
     Returns:
         带文件头与行号前缀的文本内容，或错误提示。
@@ -224,30 +292,39 @@ def read_file(cwd: Path, path: str, start_line: int = 1, end_line: int = 200) ->
     # 统一格式化为 "行号 | 原文"，方便模型定位报错行并在后续精准调用 edit_file
     numbered = [f"{i:4d} | {lines[i - 1]}" for i in range(start, end + 1)]
     header = f"File: {path} (lines {start}-{end} of {total})"
-    return header + "\n" + "\n".join(numbered)
+    result = header + "\n" + "\n".join(numbered)
+    # 若文件后半段仍有未读内容，显式提示剩余行数与下一次读取的起始行号，减少大文件遗漏
+    if show_remaining_hint and end < total:
+        result += (
+            f"\n... (文件共 {total} 行，剩余 {total - end} 行，"
+            f"可指定 start_line={end + 1} 继续读取)"
+        )
+    return result
 
 
-def grep_search(cwd: Path, pattern: str, path: str = ".") -> str:
-    """在指定目录或文件中递归搜索文本匹配行。
+def grep_search(cwd: Path, pattern: str, path: str = ".", context_lines: int = 0) -> str:
+    """在指定目录或文件中递归搜索文本匹配行，支持返回前后上下文行。
 
     Args:
         cwd: 仓库根目录。
         pattern: 搜索关键词或基础正则表达式。
         path: 限定搜索范围的相对路径，默认 '.'。
+        context_lines: 每条匹配前后附加的上下文行数（限制在 0~5 之间）。
 
     Returns:
-        最多前 50 条“相对路径:行号:匹配行内容”的结果字符串。
+        最多前 50 行的“相对路径:行号:匹配行内容”结果字符串。
     """
     target = _safe_path(cwd, path)
     if not target.exists():
         return f"Error: 路径不存在: {path}"
-    # 调用系统 grep：-r 递归，-n 输出行号；设置 15s 超时防止正则回溯或大目录卡死
-    proc = subprocess.run(
-        ["grep", "-rn", "--exclude-dir=.git", "--exclude-dir=__pycache__", pattern, str(target)],
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
+    ctx = max(0, min(5, int(context_lines)))
+    cmd = ["grep", "-rn", "--exclude-dir=.git", "--exclude-dir=__pycache__"]
+    if ctx > 0:
+        cmd.extend(["-C", str(ctx)])
+    cmd.extend([pattern, str(target)])
+
+    # 设置 15s 超时防止正则回溯或大目录卡死
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
     # grep 约定：返回码 0 表示有匹配，1 表示无匹配，>=2 才是真正的执行错误
     if proc.returncode not in (0, 1):
         return f"Error: grep 执行失败: {proc.stderr.strip()}"
@@ -258,24 +335,47 @@ def grep_search(cwd: Path, pattern: str, path: str = ".") -> str:
     root_prefix = str(cwd.resolve()) + os.sep
     cleaned = [line.replace(root_prefix, "", 1) for line in lines[:50]]
     if len(lines) > 50:
-        cleaned.append(f"... (共 {len(lines)} 条，仅展示前 50 条)")
+        cleaned.append(f"... (共 {len(lines)} 行，仅展示前 50 行)")
     return "\n".join(cleaned)
 
 
-def edit_file(cwd: Path, path: str, old_str: str, new_str: str) -> str:
+def _find_closest_snippet(lines: list[str], old_str: str) -> str:
+    """当 edit_file 找不到精确匹配时，定位最相近的行并返回附近 ±3 行带行号上下文。"""
+    anchor = next((ln.strip() for ln in old_str.splitlines() if ln.strip()), "")
+    if not anchor or not lines:
+        return ""
+    stripped_lines = [ln.strip() for ln in lines]
+    matches = difflib.get_close_matches(anchor, stripped_lines, n=1, cutoff=0.45)
+    if not matches:
+        return ""
+    idx = stripped_lines.index(matches[0])
+    start = max(0, idx - 3)
+    end = min(len(lines), idx + 4)
+    snippet = "\n".join(f"{i + 1:4d} | {lines[i]}" for i in range(start, end))
+    return f"\n最相近的原文片段（供核对缩进与内容）：\n{snippet}"
+
+
+def edit_file(
+    cwd: Path,
+    path: str,
+    old_str: str,
+    new_str: str,
+    show_closest_hint: bool = True,
+) -> str:
     """使用唯一字符串匹配的方式精准修改文件内容。
 
     相比整文件覆写，局部替换能大幅减少输出 Token 并降低模型改丢无关代码的风险；
-    强制要求 old_str 唯一出现，可避免误改同名片段。
+    强制要求 old_str 唯一出现，并在匹配失败时按需返回最相近的带行号片段协助自纠。
 
     Args:
         cwd: 仓库根目录。
         path: 相对仓库根目录的文件路径。
         old_str: 待替换的原始文本片段。
         new_str: 替换后的新文本片段。
+        show_closest_hint: 未找到匹配时是否附带 difflib 相近片段提示（v1 开启，v0 关闭）。
 
     Returns:
-        操作成功提示或可指导模型自纠的错误提示。
+        操作成功提示或带上下文线索的错误提示。
     """
     target = _safe_path(cwd, path)
     if not target.is_file():
@@ -283,10 +383,11 @@ def edit_file(cwd: Path, path: str, old_str: str, new_str: str) -> str:
     content = target.read_text(encoding="utf-8")
     count = content.count(old_str)
     if count == 0:
-        total_lines = len(content.splitlines())
+        lines = content.splitlines()
+        hint = _find_closest_snippet(lines, old_str) if show_closest_hint else ""
         return (
-            f"Error: 未在 {path}（共 {total_lines} 行）中找到 old_str，"
-            "请先用 read_file 核对目标行号范围、缩进与换行符。"
+            f"Error: 未在 {path}（共 {len(lines)} 行）中找到 old_str，"
+            f"请先核对原文、缩进与换行符。{hint}"
         )
     if count > 1:
         return f"Error: old_str 在 {path} 中匹配到 {count} 处，请提供更多上下文使其唯一。"
@@ -294,6 +395,24 @@ def edit_file(cwd: Path, path: str, old_str: str, new_str: str) -> str:
     updated = content.replace(old_str, new_str, 1)
     target.write_text(updated, encoding="utf-8")
     return f"OK: 已成功更新 {path}。"
+
+
+def write_file(cwd: Path, path: str, content: str) -> str:
+    """创建新文件或覆盖写入完整文件内容（自动创建缺失父目录）。
+
+    Args:
+        cwd: 仓库根目录。
+        path: 相对仓库根目录的目标文件路径。
+        content: 要写入的完整文本内容。
+
+    Returns:
+        写入成功提示（含写入行数）。
+    """
+    target = _safe_path(cwd, path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+    line_count = len(content.splitlines())
+    return f"OK: 已写入 {path}（共 {line_count} 行）。"
 
 
 def run_bash(cwd: Path, command: str, timeout: int = 60) -> str:
@@ -334,23 +453,27 @@ def run_bash(cwd: Path, command: str, timeout: int = 60) -> str:
 # ==============================================================================
 # 3. 工具统一分发入口
 # ==============================================================================
-def execute_tool(name: str, args: dict[str, Any], cwd: Path) -> str:
+def execute_tool(name: str, args: dict[str, Any], cwd: Path, profile: str = "v1") -> str:
     """根据工具名称将调用路由到对应的本地执行函数，并统一完成参数校验与异常兜底。
 
     Args:
         name: 模型请求的 tool_call 函数名。
         args: 已解析的 JSON 参数字典。
         cwd: 目标仓库根目录。
+        profile: Harness 版本（'v0' 使用基准工具集与提示，'v1' 使用增强工具集）。
 
     Returns:
         工具执行结果字符串（正常输出或以 'Error:' 开头的错误信息）。
     """
-    # 前置校验 1：检查工具名是否在已注册白名单中，并提示全部可用工具名
-    if name not in REQUIRED_ARGS:
-        return f"Error: 未知工具名 '{name}'。可用工具: {', '.join(REQUIRED_ARGS.keys())}"
+    is_v0 = profile == "v0"
+    required_map = REQUIRED_ARGS_V0 if is_v0 else REQUIRED_ARGS
+
+    # 前置校验 1：检查工具名是否在当前 profile 允许的白名单中
+    if name not in required_map:
+        return f"Error: 未知工具名 '{name}'。可用工具: {', '.join(required_map.keys())}"
 
     # 前置校验 2：检查必填参数是否齐全且非 None，避免抛出冰冷的 KeyError
-    missing = [k for k in REQUIRED_ARGS[name] if k not in args or args[k] is None]
+    missing = [k for k in required_map[name] if k not in args or args[k] is None]
     if missing:
         return f"Error: 工具 '{name}' 缺少必填参数: {', '.join(missing)}。请检查工具 Schema 后重试。"
 
@@ -363,11 +486,25 @@ def execute_tool(name: str, args: dict[str, Any], cwd: Path) -> str:
                 path=args["path"],
                 start_line=int(args.get("start_line", 1)),
                 end_line=int(args.get("end_line", 200)),
+                show_remaining_hint=not is_v0,
             )
         if name == "grep_search":
-            return grep_search(cwd, pattern=args["pattern"], path=args.get("path", "."))
+            return grep_search(
+                cwd,
+                pattern=args["pattern"],
+                path=args.get("path", "."),
+                context_lines=0 if is_v0 else int(args.get("context_lines", 0)),
+            )
         if name == "edit_file":
-            return edit_file(cwd, path=args["path"], old_str=args["old_str"], new_str=args["new_str"])
+            return edit_file(
+                cwd,
+                path=args["path"],
+                old_str=args["old_str"],
+                new_str=args["new_str"],
+                show_closest_hint=not is_v0,
+            )
+        if name == "write_file":
+            return write_file(cwd, path=args["path"], content=args["content"])
         if name == "run_bash":
             return run_bash(cwd, command=args["command"])
         return f"Error: 未知工具名 '{name}'"

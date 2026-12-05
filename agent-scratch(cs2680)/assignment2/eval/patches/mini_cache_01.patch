@@ -1,5 +1,5 @@
 diff --git a/lru.py b/lru.py
-index 8b58d1d..ec7e847 100644
+index 8b58d1d..68ea931 100644
 --- a/lru.py
 +++ b/lru.py
 @@ -10,14 +10,17 @@ class LRUCache:
@@ -7,19 +7,19 @@ index 8b58d1d..ec7e847 100644
          if key not in self._data:
              return None
 -        # Bug 1: get 访问后忘记将 key 移动到最近使用端
-+        # 访问后将该 key 移动到最近使用端（OrderedDict 末尾）
++        # 访问后将该 key 移动到最近使用端
 +        self._data.move_to_end(key)
          return self._data[key]
  
      def put(self, key: str, value: int) -> None:
          if key in self._data:
-+            # 更新已存在的 key 时刷新其活跃度
              self._data[key] = value
++            # 更新已有 key 同样刷新其活跃度
 +            self._data.move_to_end(key)
              return
          self._data[key] = value
          if len(self._data) > self.capacity:
 -            # Bug 2: popitem(last=True) 淘汰了最新插入的，应该淘汰最久未使用的
 -            self._data.popitem(last=True)
-+            # 淘汰最久未使用的（OrderedDict 头部）
++            # 淘汰最久未使用的（队首）
 +            self._data.popitem(last=False)

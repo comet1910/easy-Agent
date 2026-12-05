@@ -33,6 +33,12 @@ def main() -> None:
     parser.add_argument("--log", action="store_true", help="开启结构化 JSONL 轨迹落盘")
     parser.add_argument("--log-dir", default="madsLoop_logs", help="日志输出目录（默认 madsLoop_logs）")
     parser.add_argument("--task-id", default=None, help="任务标识（用于日志文件名，默认用当前时间戳）")
+    parser.add_argument(
+        "--profile",
+        choices=["v0", "v1"],
+        default=os.getenv("HARNESS_PROFILE", "v1"),
+        help="Harness 配置版本：v0（初始基线）或 v1（迭代增强版，默认读取 HARNESS_PROFILE 或 v1）",
+    )
     args = parser.parse_args()
 
     # 3. 校验必要的模型 API 配置，缺失时尽早退出并给出清晰提示
@@ -61,6 +67,7 @@ def main() -> None:
             max_steps=args.max_steps,
             logger=logger,
             task_id=task_id,
+            profile=args.profile,
         )
 
     # 7. 打印本次运行的最终摘要与日志保存位置

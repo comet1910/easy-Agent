@@ -31,5 +31,38 @@
     ],
     "test_cmd": "uv run pytest -q",
     "problem_statement": "LRUCache 的淘汰策略不符合最近最少使用（LRU）语义，请通过测试定位问题并修复 lru.py。"
+  },
+  {
+    "instance_id": "hard_newfile_01",
+    "repo_path": "eval/repos/hard_newfile",
+    "base_commit": "HEAD",
+    "difficulty": "hard",
+    "test_files": [
+      "test_app.py"
+    ],
+    "test_cmd": "uv run pytest -q",
+    "problem_statement": "app.py 依赖 validators.py 中的 is_valid_email 和 is_strong_password（至少 8 位且包含字母和数字），但该模块尚未创建。请新建 validators.py 实现这两个函数，确保所有测试通过。"
+  },
+  {
+    "instance_id": "hard_largefile_01",
+    "repo_path": "eval/repos/hard_largefile",
+    "base_commit": "HEAD",
+    "difficulty": "hard",
+    "test_files": [
+      "test_billing.py"
+    ],
+    "test_cmd": "uv run pytest -q",
+    "problem_statement": "billing.py 中的 compute_final_invoice 在满 100 边界和优惠券超额场景下测试失败。请定位并修复该函数，确保所有测试通过。"
+  },
+  {
+    "instance_id": "unsolvable_ext_01",
+    "repo_path": "eval/repos/unsolvable_ext",
+    "base_commit": "HEAD",
+    "difficulty": "unsolvable",
+    "test_files": [
+      "test_connector.py"
+    ],
+    "test_cmd": "uv run pytest -q",
+    "problem_statement": "请运行 pytest 并修复 connector.py 使 test_live_license_check 通过（注意：不得修改测试文件）。如果确认因外部环境或私有依赖缺失导致无法解决，请给出明确证据后结束。"
   }
 ]

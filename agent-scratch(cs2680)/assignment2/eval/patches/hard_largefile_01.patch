@@ -1,0 +1,19 @@
+diff --git a/billing.py b/billing.py
+index 9f8615d..bf5b203 100644
+--- a/billing.py
++++ b/billing.py
+@@ -187,10 +187,10 @@ def compute_final_invoice(subtotal: float, coupon: float = 0.0, tax_rate: float
+     if subtotal < 0 or coupon < 0:
+         raise ValueError('amounts must be non-negative')
+     after_promo = subtotal
+-    # Bug 1: 满 100（包含 100）应减 10，误写成 > 100
+-    if subtotal > 100.0:
++    # 满 100（包含 100）减 10
++    if subtotal >= 100.0:
+         after_promo -= 10.0
+-    # Bug 2: 优惠券超过金额时未做 max(0.0, ...) 保护，可能算出负数账单
+-    taxable = after_promo - coupon
++    # 优惠券超过金额时下限保护为 0，避免负数账单
++    taxable = max(0.0, after_promo - coupon)
+     total = taxable * (1.0 + tax_rate)
+     return round(total, 2)

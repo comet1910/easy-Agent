@@ -4,5 +4,5 @@
   "agent_exit_code": 0,
   "test_exit_code": 0,
   "patch_lines": 24,
-  "test_output": "..                                                                       [100%]\n2 passed in 0.00s"
+  "test_output": "..                                                                       [100%]\n2 passed in 0.01s"
 }

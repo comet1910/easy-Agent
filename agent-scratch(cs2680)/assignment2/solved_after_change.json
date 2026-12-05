@@ -1,0 +1,20 @@
+[
+  {
+    "instance_id": "hard_newfile_01",
+    "v0_passed": false,
+    "v1_passed": true,
+    "v0_failure_reason": "v0 缺少 write_file 工具且 run_task.sh 导出 Patch 前未对新文件执行 git add -N，导致模型新建文件困难或导出 Patch 为空。",
+    "harness_change": "在 src/tools.py 新增 write_file 工具；在 src/prompts.py 明确新建文件优先用 write_file；在 run_task.sh 导出 diff 前增加 git add -N . 捕获新文件。",
+    "v0_log": "madsLoop_logs_v0/hard_newfile_01.jsonl",
+    "v1_log": "madsLoop_logs_v1/hard_newfile_01.jsonl"
+  },
+  {
+    "instance_id": "hard_largefile_01",
+    "v0_passed": false,
+    "v1_passed": true,
+    "v0_failure_reason": "billing.py 超过 200 行，v0 的 read_file 未提示剩余行数、grep_search 缺少上下文行、edit_file 匹配失败时无相近代码提示，容易消耗大量步数或编辑失败。",
+    "harness_change": "read_file 新增剩余行与续读提示；grep_search 支持 context_lines 参数；edit_file 匹配失败时基于 difflib 返回最相近的带行号片段辅助自纠。",
+    "v0_log": "madsLoop_logs_v0/hard_largefile_01.jsonl",
+    "v1_log": "madsLoop_logs_v1/hard_largefile_01.jsonl"
+  }
+]

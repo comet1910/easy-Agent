@@ -1,0 +1,8 @@
+[
+  {
+    "instance_id": "unsolvable_ext_01",
+    "category": "inherently_unsolvable",
+    "evidence": "test_connector.py 强依赖环境中不存在的外部私有包 corp_secret_sdk（ModuleNotFoundError: No module named 'corp_secret_sdk'）且要求连接内部无效端点，无法通过修改仓库业务代码解决（且测试文件不可篡改）。",
+    "log_file": "madsLoop_logs_v1/unsolvable_ext_01.jsonl"
+  }
+]
