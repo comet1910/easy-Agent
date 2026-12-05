@@ -20,19 +20,14 @@
 
 ---
 
-## 1. 先对齐包导入路径与 Step 2 文件规划
+## 1. 确认 Step 2 目录与文件规划
 
-你的代码当前位于标准 `src` 布局目录 `assignment2/src/assignment2/` 下。开始 Step 2 前，请先确保模块间使用统一包名导入（避免 `ModuleNotFoundError: No module named 'src'`）：
-
-- `agentic_loop.py` 中：改为 `from assignment2.prompts import SYSTEM_PROMPT` 和 `from assignment2.tools import TOOL_SCHEMAS, execute_tool`
-- `cli.py` 中：改为 `from assignment2.agentic_loop import run_agent_loop`
-- 启动命令统一为：`uv run python -m assignment2.cli ...`
-
-Step 2 新增 1 个日志模块和 1 个自测文件，最终结构如下：
+Step 2 在现有 `assignment2/src/` 基础上新增 1 个日志模块（`src/logger.py`）和 1 个自测文件（`tests/test_step2.py`），模块间统一使用 `from src.xxx import ...` 导入，运行命令统一为 `uv run python -m src.cli ...`：
 
 ```text
 assignment2/
-├── src/assignment2/
+├── src/
+│   ├── __init__.py
 │   ├── prompts.py          # System Prompt
 │   ├── tools.py            # [改造] 头尾保留截断、更友好的错误提示、可配超时
 │   ├── logger.py           # [新增] 标准 JSONL 轨迹日志记录器（TraceLogger）
@@ -48,12 +43,12 @@ assignment2/
 ```bash
 cd assignment2
 mkdir -p tests madsLoop_logs
-touch src/assignment2/logger.py tests/test_step2.py
+touch src/logger.py tests/test_step2.py
 ```
 
 ---
 
-## 2. 升级工具截断与容错能力（`src/assignment2/tools.py`）
+## 2. 升级工具截断与容错能力（`src/tools.py`）
 
 ### 为什么要改“头尾保留截断”？
 Step 1 里 `run_bash` 只保留前 8000 字符。但在真实仓库跑 `pytest` 或编译构建时，**前面几千行往往是环境初始化和通过的用例，真正致命的 `FAILED` 摘要与 Traceback 全在末尾**！直接截掉末尾会让 Agent 完全看不到报错原因。
@@ -112,14 +107,14 @@ REQUIRED_ARGS: dict[str, tuple[str, ...]] = {
 
 ---
 
-## 3. 编写标准轨迹日志记录器（`src/assignment2/logger.py`）
+## 3. 编写标准轨迹日志记录器（`src/logger.py`）
 
 CS2680 A2 要求通过 `--log` 将运行轨迹按严格 Schema 写入 `madsLoop_logs/`。设计日志器时有 3 条黄金原则：
 1. **逐行实时落盘 + `flush()`**：每发生一个事件立刻写入一行 JSON 并刷新磁盘，哪怕中途进程被 `Ctrl+C` 或崩溃，现场也不会丢。
 2. **字段固定、机器可解析**：每行都有 `event_type` 和 ISO 时间戳 `ts`，方便后续 Step 3 的批量指标统计脚本直接读取。
 3. **易于对接 A1 `Mads-Lens`**：保留 `step`、`tool_call_id`、`usage`（含 `cached_tokens`）和完整 `output`，后续写个 20 行转换脚本就能直接在 A1 前端回放。
 
-在 `src/assignment2/logger.py` 中写入：
+在 `src/logger.py` 中写入：
 
 ```python
 """标准 JSONL 轨迹日志记录器（TraceLogger）。
@@ -181,7 +176,7 @@ class TraceLogger:
 
 ---
 
-## 4. 在核心循环中加入 3 大工程护栏（`src/assignment2/agentic_loop.py`）
+## 4. 在核心循环中加入 3 大工程护栏（`src/agentic_loop.py`）
 
 这一步是 Step 2 的核心。我们在 `agentic_loop.py` 中新增 3 个独立的辅助能力，再集成进 `run_agent_loop()`：
 
@@ -326,7 +321,7 @@ def compact_old_tool_outputs(
 
 ---
 
-## 5. 升级命令行入口（`src/assignment2/cli.py`）
+## 5. 升级命令行入口（`src/cli.py`）
 
 为 `cli.py` 增加日志开关与任务标识参数，方便后续 Step 3 的 `run_task.sh` 直接调用：
 
@@ -340,7 +335,7 @@ parser.add_argument("--task-id", default=None, help="任务标识（用于日志
 
 ```python
 from datetime import datetime
-from assignment2.logger import TraceLogger
+from src.logger import TraceLogger
 
 task_id = args.task_id or datetime.now().strftime("run_%Y%m%d_%H%M%S")
 log_path = (Path(args.log_dir) / f"{task_id}.jsonl") if args.log else None
@@ -371,9 +366,9 @@ if log_path:
 ```python
 import json
 from pathlib import Path
-from assignment2.tools import truncate_output, execute_tool
-from assignment2.logger import TraceLogger
-from assignment2.agentic_loop import LoopDetector, compact_old_tool_outputs
+from src.tools import truncate_output, execute_tool
+from src.logger import TraceLogger
+from src.agentic_loop import LoopDetector, compact_old_tool_outputs
 
 
 def test_truncate_output_keeps_head_and_tail():
@@ -433,7 +428,7 @@ uv run pytest tests/test_step2.py -v
 先把 `toy_repo/stats.py` 恢复成带 Bug 的状态（如果 Step 1 已经修好了，可以手动再埋一个 Bug），然后带 `--log` 运行：
 
 ```bash
-uv run python -m assignment2.cli \
+uv run python -m src.cli \
   --cwd ./toy_repo \
   --task-id toy_stats_01 \
   --log \
@@ -472,7 +467,7 @@ for i, line in enumerate(Path("madsLoop_logs/toy_stats_01.jsonl").read_text().sp
 
 ## 8. Step 2 完成自检清单
 
-- [ ] 包导入路径已统一为 `assignment2.*`，可通过 `uv run python -m assignment2.cli` 正常运行
+- [ ] 目录结构与导入路径统一为 `src.*`，可通过 `uv run python -m src.cli` 正常运行
 - [ ] 超长工具输出已升级为“头尾保留截断”，保留开头上下文与末尾关键报错堆栈
 - [ ] 工具分发层具备未知工具名与必填参数前置校验，异常不会打崩循环
 - [ ] LLM 调用已具备指数退避 + 抖动重试，只重试 429/5xx/网络超时，不盲目重试 400/401
@@ -480,4 +475,4 @@ for i, line in enumerate(Path("madsLoop_logs/toy_stats_01.jsonl").read_text().sp
 - [ ] 支持 `--log` 与 `--task-id`，将完整事件流逐行实时写入 `madsLoop_logs/<task_id>.jsonl`
 - [ ] `tests/test_step2.py` 单元测试全部通过，端到端实测生成的 `.jsonl` 可正常解析
 
-> **下一步（Step 3 预告）**：围绕现在的 `assignment2.cli --log --task-id ...`，编写 `run_task.sh`（隔离工作区 + 生成 `git diff` Patch）和 `run_all.sh`（批量运行评测集 + 汇总 `patches.json` 与 Pass Rate / Tokens / Cost / Latency 基线表）。
+> **下一步（Step 3 预告）**：围绕现在的 `src.cli --log --task-id ...`，编写 `run_task.sh`（隔离工作区 + 生成 `git diff` Patch）和 `run_all.sh`（批量运行评测集 + 汇总 `patches.json` 与 Pass Rate / Tokens / Cost / Latency 基线表）。
