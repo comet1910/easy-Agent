@@ -1,23 +1,25 @@
 """Mads-Loop 命令行入口模块。
 
-负责加载 .env 环境变量、解析命令行参数、校验目标仓库目录，
-然后初始化 OpenAI 兼容客户端并启动核心 Agentic Loop。
+负责加载 .env 环境变量、解析命令行参数（含 --log / --log-dir / --task-id）、
+校验目标仓库目录、初始化 OpenAI 兼容客户端与 TraceLogger，并启动核心 Agentic Loop。
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
 from openai import OpenAI
 
 from src.agentic_loop import run_agent_loop
+from src.logger import TraceLogger
 
 
 def main() -> None:
-    """CLI 主入口函数：解析参数并运行单次 Coding Agent 任务。"""
+    """CLI 主入口函数：解析参数、按需开启轨迹落盘并运行单次 Coding Agent 任务。"""
     # 1. 从当前工作目录（或父目录）加载 .env 文件中的 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
     load_dotenv()
 
@@ -27,6 +29,10 @@ def main() -> None:
     parser.add_argument("--cwd", default=".", help="目标代码仓库目录（默认当前目录）")
     parser.add_argument("--model", default=os.getenv("LLM_MODEL"), help="模型名（默认读取 .env）")
     parser.add_argument("--max-steps", type=int, default=20, help="最大循环步数（默认 20）")
+    # Step 2 新增：轨迹日志落盘与任务标识参数，便于后续 Step 3 的 run_task.sh 批量调度
+    parser.add_argument("--log", action="store_true", help="开启结构化 JSONL 轨迹落盘")
+    parser.add_argument("--log-dir", default="madsLoop_logs", help="日志输出目录（默认 madsLoop_logs）")
+    parser.add_argument("--task-id", default=None, help="任务标识（用于日志文件名，默认用当前时间戳）")
     args = parser.parse_args()
 
     # 3. 校验必要的模型 API 配置，缺失时尽早退出并给出清晰提示
@@ -40,19 +46,28 @@ def main() -> None:
     if not cwd.is_dir():
         raise SystemExit(f"Error: 目录不存在: {cwd}")
 
-    # 5. 初始化 OpenAI 兼容客户端（base_url 为 None 时默认连接官方 OpenAI 端点）并启动主循环
-    client = OpenAI(base_url=base_url, api_key=api_key)
-    summary = run_agent_loop(
-        client=client,
-        model=args.model,
-        prompt=args.prompt,
-        cwd=cwd,
-        max_steps=args.max_steps,
-    )
+    # 5. 生成任务 ID 与日志路径（仅在传入 --log 时真正落盘）
+    task_id = args.task_id or datetime.now().strftime("run_%Y%m%d_%H%M%S")
+    log_path = (Path(args.log_dir) / f"{task_id}.jsonl") if args.log else None
 
-    # 6. 打印本次运行的最终摘要（状态、步数、累计 Token 等）
+    # 6. 初始化 OpenAI 兼容客户端，并通过 with 管理 TraceLogger 生命周期以确保异常时也能关闭文件
+    client = OpenAI(base_url=base_url, api_key=api_key)
+    with TraceLogger(log_path) as logger:
+        summary = run_agent_loop(
+            client=client,
+            model=args.model,
+            prompt=args.prompt,
+            cwd=cwd,
+            max_steps=args.max_steps,
+            logger=logger,
+            task_id=task_id,
+        )
+
+    # 7. 打印本次运行的最终摘要与日志保存位置
     print("\n========== Summary ==========")
     print(summary)
+    if log_path is not None:
+        print(f"[Log] 轨迹已保存至: {log_path.resolve()}")
 
 
 if __name__ == "__main__":

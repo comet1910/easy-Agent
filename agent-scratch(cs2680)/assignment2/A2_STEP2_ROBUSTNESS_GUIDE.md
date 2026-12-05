@@ -420,7 +420,7 @@ def test_trace_logger_writes_valid_jsonl(tmp_path: Path):
 
 ```bash
 cd assignment2
-uv run pytest tests/test_step2.py -v
+uv run python -m pytest tests/test_step2.py -v
 ```
 
 ### 6.2 端到端实测 `--log` 落盘
@@ -444,7 +444,8 @@ import json
 from pathlib import Path
 for i, line in enumerate(Path("madsLoop_logs/toy_stats_01.jsonl").read_text().splitlines(), 1):
     evt = json.loads(line)
-    print(f"{i:2d}. {evt[\"event_type\"]:13s} | step={evt.get(\"step\", \"-\")} | ts={evt[\"ts\"]}")
+    etype, step, ts = evt["event_type"], evt.get("step", "-"), evt["ts"]
+    print(f"{i:2d}. {etype:13s} | step={step} | ts={ts}")
 '
 ```
 

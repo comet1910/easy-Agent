@@ -103,6 +103,48 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
 # 遍历目录时自动跳过的噪声目录，既节省 Token 又避免暴露无关构建产物
 IGNORE_DIRS = {".git", "__pycache__", ".venv", "venv", "node_modules", ".pytest_cache"}
 
+# 各工具的必填参数声明，用于在执行前做统一参数校验，向模型返回可读的缺参提示
+REQUIRED_ARGS: dict[str, tuple[str, ...]] = {
+    "list_files": (),
+    "read_file": ("path",),
+    "grep_search": ("pattern",),
+    "edit_file": ("path", "old_str", "new_str"),
+    "run_bash": ("command",),
+}
+
+
+def truncate_output(
+    text: str,
+    max_chars: int = 8000,
+    head_chars: int = 3000,
+    tail_chars: int = 4000,
+) -> tuple[str, bool]:
+    """对超长工具输出执行“头尾保留”截断，兼顾开头上下文与末尾关键报错堆栈。
+
+    在真实仓库运行 pytest 或编译构建时，前几千字符往往是环境初始化与通过的用例，
+    而最关键的 FAILED 汇总与 Traceback 通常在输出末尾；直接截取前段会丢掉报错现场。
+
+    Args:
+        text: 原始工具输出文本。
+        max_chars: 触发截断的最大字符阈值。
+        head_chars: 截断时保留的开头字符数。
+        tail_chars: 截断时保留的末尾字符数。
+
+    Returns:
+        二元组 (处理后的文本, 是否发生了截断)。
+    """
+    if len(text) <= max_chars:
+        return text, False
+    omitted = len(text) - head_chars - tail_chars
+    head = text[:head_chars]
+    tail = text[-tail_chars:]
+    truncated = (
+        f"{head}\n\n"
+        f"... [已省略中间 {omitted} 个字符；如需查看完整内容请缩小命令输出范围或分段读取] ...\n\n"
+        f"{tail}"
+    )
+    return truncated, True
+
 
 # ==============================================================================
 # 2. 安全路径校验与各具体工具实现
@@ -241,7 +283,11 @@ def edit_file(cwd: Path, path: str, old_str: str, new_str: str) -> str:
     content = target.read_text(encoding="utf-8")
     count = content.count(old_str)
     if count == 0:
-        return f"Error: 未在 {path} 中找到 old_str，请先用 read_file 核对原文和缩进。"
+        total_lines = len(content.splitlines())
+        return (
+            f"Error: 未在 {path}（共 {total_lines} 行）中找到 old_str，"
+            "请先用 read_file 核对目标行号范围、缩进与换行符。"
+        )
     if count > 1:
         return f"Error: old_str 在 {path} 中匹配到 {count} 处，请提供更多上下文使其唯一。"
     # count == 1 时执行单次精确替换并写回磁盘
@@ -250,15 +296,16 @@ def edit_file(cwd: Path, path: str, old_str: str, new_str: str) -> str:
     return f"OK: 已成功更新 {path}。"
 
 
-def run_bash(cwd: Path, command: str) -> str:
+def run_bash(cwd: Path, command: str, timeout: int = 60) -> str:
     """在仓库根目录下执行任意 Shell 命令并返回退出码与输出。
 
     Args:
         cwd: 命令执行的工作目录（仓库根目录）。
         command: 要执行的 Shell 命令字符串（如 'pytest'、'git diff'）。
+        timeout: 命令最大执行秒数（默认 60s，适应真实仓库的测试耗时）。
 
     Returns:
-        包含 exit_code、stdout、stderr 的汇总文本（超长时截断）。
+        包含 exit_code、stdout、stderr 的汇总文本（超长时按头尾保留截断）。
     """
     try:
         proc = subprocess.run(
@@ -268,10 +315,10 @@ def run_bash(cwd: Path, command: str) -> str:
             capture_output=True,
             text=True,
             # 必须设置超时，防止交互式命令或死循环测试永久阻塞 Agent Loop
-            timeout=30,
+            timeout=timeout,
         )
     except subprocess.TimeoutExpired:
-        return "Error: 命令执行超时（>30s）。"
+        return f"Error: 命令执行超时（>{timeout}s）。"
 
     # 显式返回 exit_code，帮助模型准确判断测试/构建是否成功
     output = f"exit_code: {proc.returncode}\n"
@@ -279,9 +326,8 @@ def run_bash(cwd: Path, command: str) -> str:
         output += f"--- stdout ---\n{proc.stdout}\n"
     if proc.stderr:
         output += f"--- stderr ---\n{proc.stderr}\n"
-    # 简单截断，防止单次测试日志撑爆上下文（Step 2 会升级为头尾保留）
-    if len(output) > 8000:
-        output = output[:8000] + "\n... (输出过长已截断)"
+    # 头尾保留截断：防止单次测试日志撑爆上下文，同时保留末尾关键的失败堆栈与汇总
+    output, _ = truncate_output(output)
     return output.strip()
 
 
@@ -289,7 +335,7 @@ def run_bash(cwd: Path, command: str) -> str:
 # 3. 工具统一分发入口
 # ==============================================================================
 def execute_tool(name: str, args: dict[str, Any], cwd: Path) -> str:
-    """根据工具名称将调用路由到对应的本地执行函数，并统一兜底异常。
+    """根据工具名称将调用路由到对应的本地执行函数，并统一完成参数校验与异常兜底。
 
     Args:
         name: 模型请求的 tool_call 函数名。
@@ -299,6 +345,15 @@ def execute_tool(name: str, args: dict[str, Any], cwd: Path) -> str:
     Returns:
         工具执行结果字符串（正常输出或以 'Error:' 开头的错误信息）。
     """
+    # 前置校验 1：检查工具名是否在已注册白名单中，并提示全部可用工具名
+    if name not in REQUIRED_ARGS:
+        return f"Error: 未知工具名 '{name}'。可用工具: {', '.join(REQUIRED_ARGS.keys())}"
+
+    # 前置校验 2：检查必填参数是否齐全且非 None，避免抛出冰冷的 KeyError
+    missing = [k for k in REQUIRED_ARGS[name] if k not in args or args[k] is None]
+    if missing:
+        return f"Error: 工具 '{name}' 缺少必填参数: {', '.join(missing)}。请检查工具 Schema 后重试。"
+
     try:
         if name == "list_files":
             return list_files(cwd, path=args.get("path", "."))
@@ -317,6 +372,6 @@ def execute_tool(name: str, args: dict[str, Any], cwd: Path) -> str:
             return run_bash(cwd, command=args["command"])
         return f"Error: 未知工具名 '{name}'"
     except Exception as e:
-        # 核心容错原则：绝不让工具异常（如缺参 KeyError、路径越界 ValueError 等）
+        # 核心容错原则：绝不让工具异常（如路径越界 ValueError、类型转换失败等）
         # 直接打崩整个 Agent Loop，而是把错误信息作为 Observation 返给模型让其自纠
         return f"Error: 工具 {name} 执行异常: {type(e).__name__}: {e}"
