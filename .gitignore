@@ -8,5 +8,8 @@ agent-scratch(cs2680)/assignment2/.env
 agent-scratch(cs2680)/assignment2/eval/repos/
 agent-scratch(cs2680)/assignment2/eval/workspaces/
 agent-scratch(cs2680)/assignment2/eval/results/
+agent-scratch(cs2680)/assignment2/madsLoop_logs
+agent-scratch(cs2680)/assignment2/madsLoop_logs_v0
+agent-scratch(cs2680)/assignment2/madsLoop_logs_v1
 __pycache__/
 *.pyc
