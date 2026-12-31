@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>L01 · Introduction — What Are Agentic Systems? | Stanford CS329Z</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <style>
+:root {
+  --bg: #FAF9F6;
+  --surface: #FFFFFF;
+  --surface-subtle: #F4F2EC;
+  --border: #E7E4DC;
+  --border-strong: #D6D1C6;
+  --text: #1C1917;
+  --text-secondary: #44403C;
+  --text-muted: #78716C;
+  --accent: #8C1515;
+  --accent-hover: #6E1010;
+  --accent-soft: #FDF2F2;
+  --accent-border: #F2C9C9;
+  --tip-bg: #F0FDF4;
+  --tip-border: #86EFAC;
+  --tip-text: #166534;
+  --warn-bg: #FFFBEB;
+  --warn-border: #FCD34D;
+  --warn-text: #92400E;
+  --code-bg: #1E1E24;
+  --code-text: #F3F4F6;
+  --inline-code-bg: #F1EFEA;
+  --inline-code-text: #8C1515;
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);
+  --shadow-md: 0 8px 24px rgba(28, 25, 23, 0.06);
+  --radius: 14px;
+  --sidebar-w: 272px;
+  --toc-w: 232px;
+}
+
+[data-theme="dark"] {
+  --bg: #0E1015;
+  --surface: #151922;
+  --surface-subtle: #1C212D;
+  --border: #262C3B;
+  --border-strong: #374054;
+  --text: #ECEEF2;
+  --text-secondary: #CBD2DF;
+  --text-muted: #8E99AD;
+  --accent: #F06A6A;
+  --accent-hover: #FF8787;
+  --accent-soft: rgba(240, 106, 106, 0.12);
+  --accent-border: rgba(240, 106, 106, 0.34);
+  --tip-bg: rgba(34, 197, 94, 0.10);
+  --tip-border: rgba(74, 222, 128, 0.35);
+  --tip-text: #86EFAC;
+  --warn-bg: rgba(245, 158, 11, 0.11);
+  --warn-border: rgba(251, 191, 36, 0.35);
+  --warn-text: #FCD34D;
+  --code-bg: #0B0D12;
+  --code-text: #E5E7EB;
+  --inline-code-bg: #202634;
+  --inline-code-text: #FCA5A5;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.78;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Reading Progress Bar */
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), #D97706);
+  z-index: 1000;
+  transition: width 0.08s linear;
+}
+
+/* Layout Shell */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Left Sidebar */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 200;
+  transition: transform 0.24s ease, background-color 0.2s ease;
+}
+
+.brand {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.brand-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 12px;
+}
+
+.nav-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0 10px 8px;
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--text-secondary);
+  transition: all 0.16s ease;
+  border: 1px solid transparent;
+}
+
+.nav-link:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.nav-link.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.nav-badge {
+  flex-shrink: 0;
+  width: 34px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.nav-link.active .nav-badge {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.nav-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.nav-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-desc {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-quick-links {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-quick-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-quick-links a:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.sidebar-footer {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+}
+
+.tool-btn {
+  flex: 1;
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.tool-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+/* Mobile Header */
+.mobile-bar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 150;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mobile-menu-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 180;
+}
+
+/* Main Content Area */
+.main-wrap {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  margin-right: var(--toc-w);
+  min-width: 0;
+}
+
+.content-container {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 36px 36px 84px;
+}
+
+/* Hero Card */
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px 30px 26px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent), #C2410C, #D97706);
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.hero-badge {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.progress-chip {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+
+.progress-chip.done {
+  color: var(--tip-text);
+  background: var(--tip-bg);
+  border-color: var(--tip-border);
+}
+
+.hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(24px, 3vw, 31px);
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.hero-desc {
+  margin: 0 0 20px;
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #FFFFFF;
+  border: 1px solid var(--accent);
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-ghost:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+/* Typography & Markdown Blocks */
+.article a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent-border);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.article a:hover {
+  color: var(--accent-hover);
+  border-bottom-color: var(--accent-hover);
+}
+
+.ext-arrow {
+  font-size: 0.78em;
+  margin-left: 2px;
+  opacity: 0.75;
+}
+
+.md-h2 {
+  margin: 44px 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  scroll-margin-top: 24px;
+}
+
+.md-h3 {
+  margin: 28px 0 12px;
+  font-size: 17.5px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+  scroll-margin-top: 24px;
+}
+
+.md-h4 {
+  margin: 20px 0 8px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.anchor-link {
+  margin-left: 8px;
+  font-size: 0.8em;
+  color: var(--text-muted) !important;
+  border: none !important;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.md-h2:hover .anchor-link,
+.md-h3:hover .anchor-link { opacity: 0.7; }
+
+.md-p {
+  margin: 0 0 14px;
+  color: var(--text-secondary);
+}
+
+.section-divider {
+  border: 0;
+  height: 1px;
+  background: var(--border);
+  margin: 30px 0;
+}
+
+code {
+  font-family: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.87em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+/* Callouts */
+.callout {
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin: 20px 0;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+}
+
+.callout-important {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  border-left-color: var(--accent);
+}
+
+.callout-tip {
+  background: var(--tip-bg);
+  border-color: var(--tip-border);
+  border-left-color: #16A34A;
+}
+
+.callout-warning, .callout-caution {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  border-left-color: #D97706;
+}
+
+.callout-note {
+  background: var(--surface-subtle);
+  border-left-color: var(--text-muted);
+}
+
+.callout-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+
+.callout-important .callout-title { color: var(--accent); }
+.callout-tip .callout-title { color: var(--tip-text); }
+.callout-warning .callout-title { color: var(--warn-text); }
+
+.callout-body p:last-child,
+.callout-body ol:last-child,
+.callout-body ul:last-child { margin-bottom: 0; }
+
+.md-quote {
+  margin: 18px 0;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 12px 12px 0;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+}
+
+/* Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 18px 0 24px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.md-table th {
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-weight: 750;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.md-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+
+.md-table tbody tr:last-child td { border-bottom: none; }
+.md-table tbody tr:hover td { background: var(--surface-subtle); }
+
+.meta-table th:first-child,
+.meta-table td:first-child {
+  width: 120px;
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--text);
+}
+
+/* Lists */
+.md-ul, .md-ol {
+  margin: 10px 0 18px;
+  padding-left: 22px;
+  color: var(--text-secondary);
+}
+
+.md-ul li, .md-ol li {
+  margin-bottom: 7px;
+}
+
+.md-ul.nested {
+  margin: 6px 0 4px;
+}
+
+/* Interactive Checklist */
+.checklist {
+  list-style: none;
+  padding: 14px 18px;
+  margin: 16px 0 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.check-item {
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.check-item:last-child { border-bottom: none; }
+
+.check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.study-cb {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.check-box {
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  margin-top: 4px;
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.study-cb:checked + .check-box {
+  background: #16A34A;
+  border-color: #16A34A;
+}
+
+.study-cb:checked + .check-box::after {
+  content: "✓";
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.study-cb:checked ~ .check-text {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Code Blocks */
+.code-card {
+  margin: 18px 0 22px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.code-lang {
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #9CA3AF;
+}
+
+.copy-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #E5E7EB;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.copy-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+.code-card pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+}
+
+.code-card pre code {
+  background: transparent;
+  color: var(--code-text);
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* Accordion (<details>) */
+.accordion {
+  margin: 18px 0 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.accordion summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 14px 18px;
+  font-size: 14.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-subtle);
+  transition: background 0.15s ease;
+}
+
+.accordion summary::-webkit-details-marker { display: none; }
+.accordion[open] summary { border-bottom: 1px solid var(--border); }
+.accordion[open] .acc-chevron { transform: rotate(180deg); }
+.acc-chevron { transition: transform 0.2s ease; color: var(--text-muted); }
+
+.accordion-body {
+  padding: 14px 20px;
+}
+
+/* Math Blocks */
+.math-block {
+  margin: 18px 0;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  text-align: center;
+}
+
+/* Bespoke SVG Diagrams */
+.diagram-card {
+  margin: 22px 0 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.diagram-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.diagram-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.diagram-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.diagram-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.svg-box-subtle { fill: var(--surface-subtle); stroke: var(--border-strong); stroke-width: 1.5; }
+.svg-box-card { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; }
+.svg-box-primary { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.8; }
+.svg-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; fill: var(--text-muted); }
+.svg-kicker-accent { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; fill: var(--accent); }
+.svg-title { font-size: 15px; font-weight: 800; fill: var(--text); }
+.svg-title-sm { font-size: 13.5px; font-weight: 750; fill: var(--text); }
+.svg-sub { font-size: 11.5px; fill: var(--text-secondary); }
+.svg-line-accent { fill: none; stroke: var(--accent); stroke-width: 2; }
+.svg-line-muted { fill: none; stroke: var(--text-muted); stroke-width: 1.6; }
+.svg-line-dashed { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 6 4; }
+.svg-pill { fill: var(--surface); stroke: var(--accent-border); stroke-width: 1.2; }
+.svg-pill-text { font-size: 11px; font-weight: 700; fill: var(--accent); }
+.svg-edge-label { font-size: 11px; font-weight: 600; fill: var(--text-muted); }
+
+/* Prev / Next Pagination */
+.pager {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.pager-card {
+  display: block;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.pager-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.pager-card.next { text-align: right; }
+
+.pager-dir {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.pager-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--text);
+}
+
+/* Right Sticky TOC */
+.toc {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--toc-w);
+  padding: 36px 18px 24px 12px;
+  overflow-y: auto;
+}
+
+.toc-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 12px 10px;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--border);
+}
+
+.toc-link {
+  display: block;
+  padding: 5px 10px 5px 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  margin-left: -1px;
+  transition: all 0.15s ease;
+}
+
+.toc-link.lvl-3 {
+  padding-left: 22px;
+  font-size: 12px;
+}
+
+.toc-link:hover { color: var(--text); }
+
+.toc-link.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight: 650;
+}
+
+/* Overview Dashboard Widgets */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 0 0 22px;
+}
+
+.pillar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.pillar-num {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.pillar-card h3 {
+  margin: 0 0 6px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.pillar-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.quickstart-section {
+  margin: 0 0 26px;
+}
+
+.section-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+
+.section-kicker span {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.lesson-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.lesson-card {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.18s ease;
+}
+
+.lesson-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.lesson-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.lesson-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: var(--accent);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.lesson-time {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.lesson-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.lesson-card p {
+  margin: 0 0 12px;
+  font-size: 12.8px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.lesson-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.lesson-status {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.lesson-status.done { color: var(--tip-text); }
+
+/* Grading Stacked Bar */
+.grade-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin: 0 0 26px;
+  box-shadow: var(--shadow-sm);
+}
+
+.grade-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  margin: 10px 0 12px;
+}
+
+.grade-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.grade-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.grade-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+/* Lecture KPI Strip & 4-Step Mini Timeline */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.kpi-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 15px;
+  box-shadow: var(--shadow-sm);
+}
+
+.kpi-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.kpi-value {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.step-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 0 0 26px;
+}
+
+.step-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.step-time {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.step-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 750;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.step-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Filter Bar & Accordion Controls */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.filter-pill {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 650;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.filter-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.acc-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: -4px 0 12px;
+}
+
+/* Responsive */
+@media (max-width: 1260px) {
+  .toc { display: none; }
+  .main-wrap { margin-right: 0; }
+}
+
+@media (max-width: 920px) {
+  .mobile-bar { display: flex; }
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .scrim.open { display: block; }
+  .main-wrap { margin-left: 0; }
+  .content-container { padding: 22px 18px 64px; }
+  .hero { padding: 22px 20px; }
+  .pager, .dashboard-grid, .lesson-cards { grid-template-columns: 1fr; }
+  .kpi-strip, .step-strip { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Print Styles */
+@media print {
+  .sidebar, .toc, .mobile-bar, .read-progress, .copy-btn, .pager { display: none !important; }
+  .main-wrap { margin: 0 !important; }
+  .content-container { max-width: 100%; padding: 0; }
+  body { background: #FFFFFF; color: #000000; }
+  .hero, .diagram-card, .table-wrap, .checklist { box-shadow: none; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress"></div>
+
+  <header class="mobile-bar">
+    <button type="button" class="mobile-menu-btn" data-menu-toggle>☰ 目录导航</button>
+    <strong>Stanford CS329Z</strong>
+    <button type="button" class="mobile-menu-btn" data-theme-toggle>☾ 深色</button>
+  </header>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="课程导航">
+      <div class="brand">
+        <span class="brand-pill">Stanford · Fall 2026</span>
+        <h2 class="brand-title">CS329Z 学习手册</h2>
+        <p class="brand-sub">Engineering AI Agents</p>
+      </div>
+
+      <div class="nav-scroll">
+        <div class="nav-section-label">学习指南</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="../index.html"><span class="nav-badge">总览</span><span class="nav-meta"><span class="nav-name">课程总览</span><span class="nav-desc">10 大模块 · 8 阶段路线</span></span></a></li><li><a class="nav-link active" href="../L01/L01_STUDY_GUIDE.html"><span class="nav-badge">01</span><span class="nav-meta"><span class="nav-name">L01 · Intro to Agents</span><span class="nav-desc">架构解剖与五大挑战</span></span></a></li><li><a class="nav-link" href="../L02/L02_STUDY_GUIDE.html"><span class="nav-badge">02</span><span class="nav-meta"><span class="nav-name">L02 · LLMs for Builders</span><span class="nav-desc">架构、KV Cache 与上下文工程</span></span></a></li><li><a class="nav-link" href="../L03/L03_STUDY_GUIDE.html"><span class="nav-badge">03</span><span class="nav-meta"><span class="nav-name">L03 · RAG + Agents</span><span class="nav-desc">BM25、ColBERT 与 9 大失效</span></span></a></li>
+        </ul>
+
+        <div class="nav-section-label">官方入口</div>
+        <ul class="nav-quick-links">
+          <li><a href="https://cs329z.stanford.edu/" target="_blank" rel="noopener noreferrer">课程官网<span>↗</span></a></li>
+          <li><a href="https://github.com/cs329z/assignment1-harness" target="_blank" rel="noopener noreferrer">HW1 · Agent Harness<span>↗</span></a></li>
+          <li><a href="https://github.com/cs329z/assignment2-harness" target="_blank" rel="noopener noreferrer">HW2 · Agent Evals<span>↗</span></a></li>
+          <li><a href="https://github.com/cs329z/lecture5-frameworks" target="_blank" rel="noopener noreferrer">L05 · Frameworks 代码<span>↗</span></a></li>
+          <li><a href="https://cs329z.stanford.edu/paper-videos.html" target="_blank" rel="noopener noreferrer">学生 Paper Videos<span>↗</span></a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="tool-btn" data-theme-toggle>☾ 深色</button>
+        <button type="button" class="tool-btn" onclick="window.print()">⎙ 打印 PDF</button>
+      </div>
+    </aside>
+
+    <main class="main-wrap">
+      <div class="content-container">
+        <section class="hero">
+          <div class="hero-top">
+            <span class="hero-badge">THEME 1 · WEEK 1</span>
+            <span class="progress-chip" id="progress-chip">已完成 0 项</span>
+          </div>
+          <h1>L01 · Introduction — What Are Agentic Systems?</h1>
+          <p class="hero-desc">建立「System + Data + Evals」三层工程观，厘清 Workflow vs. Agent 边界与五大核心组件</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://youtu.be/DGI4vucR71w" target="_blank" rel="noopener noreferrer">观看 Lecture 01 视频 <span aria-hidden="true">↗</span></a><a class="btn btn-ghost" href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf" target="_blank" rel="noopener noreferrer">官方讲义 PDF (71页) <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
+
+        
+        <section class="kpi-strip" aria-label="本讲关键信息"><div class="kpi-box"><span class="kpi-label">建议耗时</span><span class="kpi-value">3 – 5 小时</span></div><div class="kpi-box"><span class="kpi-label">官方讲义</span><span class="kpi-value">71 页 Slides</span></div><div class="kpi-box"><span class="kpi-label">官方必读</span><span class="kpi-value">3 篇文献</span></div><div class="kpi-box"><span class="kpi-label">核心产出</span><span class="kpi-value">L01_NOTES.md</span></div></section>
+
+        <div class="section-kicker">
+          <span>🎯 本讲 3 大核心重点（3 秒抓主线）</span>
+          <span>掌握这三块即打通本讲</span>
+        </div>
+        <section class="dashboard-grid" aria-label="本讲核心重点"><div class="pillar-card"><span class="pillar-num">KEY 01 · 架构边界</span><h3>Workflow vs. Agent</h3><p>本质区别只看谁决定下一步：代码固定步骤 = Workflow，LLM 动态决策 = Agent。</p></div><div class="pillar-card"><span class="pillar-num">KEY 02 · 五大组件</span><h3>ReAct 闭环解剖</h3><p>LLM Core + Planning + Memory(三类) + Tools(4步) + Environment 构成完整循环。</p></div><div class="pillar-card"><span class="pillar-num">KEY 03 · 工程红线</span><h3>帕累托成本 &amp; 安全</h3><p>拒绝只刷准确率（简单基线常以 1/50 成本打平复杂 SOTA），且任务完成 ≠ 安全合规。</p></div></section>
+
+        <div class="section-kicker">
+          <span>⚡ 推荐 4 步学习节奏</span>
+          <span>按顺序推进，不卡顿</span>
+        </div>
+        <section class="step-strip" aria-label="四步学习路线"><div class="step-box"><span class="step-time">Step 1 · 1.5h</span><span class="step-title">带 5 问题看课</span><span class="step-sub">视频 + 71 页 Slides</span></div><div class="step-box"><span class="step-time">Step 2 · 1.5h</span><span class="step-title">精读 3 篇文献</span><span class="step-sub">重点啃 Kapoor 2025</span></div><div class="step-box"><span class="step-time">Step 3 · 0.5h</span><span class="step-title">真实代码映射</span><span class="step-sub">拆解 claude-200line</span></div><div class="step-box"><span class="step-time">Step 4 · 0.5h</span><span class="step-title">闭卷输出验收</span><span class="step-sub">6 题 + 选型 + 项目种子</span></div></section>
+
+
+        <article class="article" id="article">
+          <div class="callout callout-important"><div class="callout-title"><span class="callout-icon">◆</span>核心重点</div><div class="callout-body"><p class="md-p"><strong>官方学习目标（Slide 17）</strong>：<em>Get familiar with an agent loop on top of LLMs, key components of agents, and open problems about agent training and eval.</em> <strong>一句话抓住重点</strong>：先分清 <strong>Workflow vs. Agent</strong> 的控制流归属，再记住 <strong>五大组件 + 三层工程观（System / Data / Evals）</strong>，最后牢记 <strong>成本帕累托</strong> 与 <strong>安全红线</strong>。</p></div></div>
+<hr class="section-divider">
+<h2 id="sec-1" class="md-h2">🧠 一、核心知识图谱（71 页 Slides 精华）<a class="anchor-link" href="#sec-1" aria-label="Link to section">#</a></h2>
+<div class="callout callout-warning"><div class="callout-title"><span class="callout-icon">▲</span>避坑警示</div><div class="callout-body"><p class="md-p"><strong>开课第一警示 · 别让 AI 废掉你的调试能力（Slides 14–16）</strong> <strong>Shen &amp; Tamkin (Anthropic, 2026)</strong> 随机对照实验（52 名工程师）：盲目依赖 AI 代写代码的组在后续测验中<strong>低了 17%（约两个绩点档次）</strong>，差距最大处正是核心 <strong>Debugging 能力</strong>。 👉 <strong>铁律：<em>Use AI to learn how to learn</strong></em>——每个设计决策都必须能脱稿自证。</p></div></div>
+
+<figure class="diagram-card">
+  <div class="diagram-header">
+    <span class="diagram-tag">ARCHITECTURE DIAGRAM</span>
+    <span class="diagram-title">Agent 五大核心组件与 ReAct 循环映射</span>
+  </div>
+  <svg viewBox="0 0 860 300" class="diagram-svg" role="img" aria-label="Agent 五大核心组件与 ReAct 循环映射">
+    <defs>
+      <marker id="arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+      </marker>
+      <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)"/>
+      </marker>
+    </defs>
+
+    <!-- Environment -->
+    <rect x="24" y="102" width="186" height="96" rx="14" class="svg-box-subtle"/>
+    <text x="117" y="132" text-anchor="middle" class="svg-kicker">ENVIRONMENT</text>
+    <text x="117" y="156" text-anchor="middle" class="svg-title">外部世界</text>
+    <text x="117" y="178" text-anchor="middle" class="svg-sub">OS · 终端 · 浏览器 · 数据库</text>
+
+    <!-- LLM Core -->
+    <rect x="300" y="90" width="256" height="120" rx="16" class="svg-box-primary"/>
+    <text x="428" y="120" text-anchor="middle" class="svg-kicker-accent">LLM CORE + REASONING</text>
+    <text x="428" y="146" text-anchor="middle" class="svg-title">推理与规划核心</text>
+    <text x="428" y="168" text-anchor="middle" class="svg-sub">Think[...] 更新内部状态</text>
+    <text x="428" y="188" text-anchor="middle" class="svg-sub">ReAct · Reflexion · Debate</text>
+
+    <!-- Memory -->
+    <rect x="300" y="12" width="256" height="54" rx="12" class="svg-box-card"/>
+    <text x="428" y="34" text-anchor="middle" class="svg-kicker">MEMORY · 记忆层</text>
+    <text x="428" y="53" text-anchor="middle" class="svg-sub">Episodic · Semantic · Procedural</text>
+
+    <!-- Tools -->
+    <rect x="646" y="102" width="190" height="96" rx="14" class="svg-box-card"/>
+    <text x="741" y="130" text-anchor="middle" class="svg-kicker">TOOLS · 工具层</text>
+    <text x="741" y="154" text-anchor="middle" class="svg-title">4 步工具调用</text>
+    <text x="741" y="176" text-anchor="middle" class="svg-sub">Select → Args → Validate → Exec</text>
+
+    <!-- Env -> Core -->
+    <path d="M 210 150 L 292 150" class="svg-line-accent" marker-end="url(#arr-accent)"/>
+    <rect x="218" y="126" width="66" height="20" rx="6" class="svg-pill"/>
+    <text x="251" y="140" text-anchor="middle" class="svg-pill-text">Obs 观察</text>
+
+    <!-- Core -> Tools -->
+    <path d="M 556 150 L 638 150" class="svg-line-accent" marker-end="url(#arr-accent)"/>
+    <rect x="564" y="126" width="66" height="20" rx="6" class="svg-pill"/>
+    <text x="597" y="140" text-anchor="middle" class="svg-pill-text">Act 动作</text>
+
+    <!-- Core <-> Memory -->
+    <path d="M 404 90 L 404 72" class="svg-line-muted" marker-end="url(#arr-muted)"/>
+    <path d="M 452 66 L 452 84" class="svg-line-muted" marker-end="url(#arr-muted)"/>
+    <text x="364" y="82" text-anchor="end" class="svg-edge-label">Write</text>
+    <text x="492" y="82" text-anchor="start" class="svg-edge-label">Read</text>
+
+    <!-- Tools -> Env feedback loop -->
+    <path d="M 741 198 L 741 258 Q 741 274 725 274 L 133 274 Q 117 274 117 258 L 117 206" class="svg-line-dashed" marker-end="url(#arr-accent)"/>
+    <rect x="330" y="261" width="196" height="24" rx="12" class="svg-pill"/>
+    <text x="428" y="277" text-anchor="middle" class="svg-pill-text">沙箱执行工具 → 改变环境状态</text>
+  </svg>
+</figure>
+
+<h3 id="sec-2" class="md-h3">1. 五大核心组件速查表（Slides 29–53）<a class="anchor-link" href="#sec-2" aria-label="Link to section">#</a></h3>
+<div class="table-wrap"><table class="md-table"><thead><tr><th style="text-align:left">组件</th><th style="text-align:center">ReAct 映射</th><th style="text-align:left">一句话职责与核心关键词</th></tr></thead><tbody><tr><td style="text-align:left"><strong>LLM Core</strong></td><td style="text-align:center"><code>the model</code></td><td style="text-align:left">基础语言理解与动作决策引擎</td></tr><tr><td style="text-align:left"><strong>Planning &amp; Reasoning</strong></td><td style="text-align:center"><code>Think[...]</code></td><td style="text-align:left">更新内部状态的内部动作；<strong>ReAct</strong> 抑制纯 CoT 幻觉；进阶：<strong>Self-Consistency / Reflexion / Multi-Agent Debate / Magentic-One</strong></td></tr><tr><td style="text-align:left"><strong>Memory</strong></td><td style="text-align:center"><code>traces so far</code></td><td style="text-align:left">突破窗口限制，按内容分三类：<strong>Episodic（情景事件流）</strong>、<strong>Semantic（提炼知识）</strong>、<strong>Procedural（代码技能库如 Voyager）</strong></td></tr><tr><td style="text-align:left"><strong>Tools</strong></td><td style="text-align:center"><code>Act:</code></td><td style="text-align:left">4 步解剖：<strong><code>Select</code> → <code>Arguments</code> → <code>Validate</code>（约束解码）→ <code>Execute</code>（沙箱）</strong>；演进：<strong>Toolformer → Gorilla → MCP</strong></td></tr><tr><td style="text-align:left"><strong>Environment</strong></td><td style="text-align:center"><code>Obs:</code></td><td style="text-align:left">外部世界（OS、Shell、浏览器、数据库、App）</td></tr></tbody></table></div>
+<h3 id="sec-3" class="md-h3">2. 核心分水岭：Workflow vs. Autonomous Agent（Slides 55–56）<a class="anchor-link" href="#sec-3" aria-label="Link to section">#</a></h3>
+<div class="table-wrap"><table class="md-table"><thead><tr><th style="text-align:left">对比维度</th><th style="text-align:left">⚙️ Workflow（固定工作流）</th><th style="text-align:left">🤖 Autonomous Agent（自主智能体）</th></tr></thead><tbody><tr><td style="text-align:left"><strong>谁决定下一步</strong></td><td style="text-align:left"><strong>代码写死步骤</strong>（确定性编排）</td><td style="text-align:left"><strong>LLM 动态决定步骤</strong>（循环自主探索）</td></tr><tr><td style="text-align:left"><strong>代表系统</strong></td><td style="text-align:left"><code>Agentless</code>、<code>AlphaCode 2</code>（采样百万方案再打分）</td><td style="text-align:left"><code>SWE-agent</code>、<code>Claude Code</code></td></tr><tr><td style="text-align:left"><strong>工程权衡</strong></td><td style="text-align:left">成本可控、易测试、错误不发散；面对开放任务受限</td><td style="text-align:left">极高灵活度；但<strong>错误指数累积</strong>、易上下文漂移</td></tr></tbody></table></div>
+<h3 id="sec-4" class="md-h3">3. 五大开放挑战（Slides 61–70）<a class="anchor-link" href="#sec-4" aria-label="Link to section">#</a></h3>
+<div class="table-wrap"><table class="md-table"><thead><tr><th style="text-align:left">挑战</th><th style="text-align:left">核心症结</th><th style="text-align:left">课堂震撼案例 / 关键指标</th><th style="text-align:center">后续深挖</th></tr></thead><tbody><tr><td style="text-align:left"><strong>Reliability 可靠性</strong></td><td style="text-align:left">多步串联下错误指数放大</td><td style="text-align:left">三维度：<strong>Consistency / Robustness / Predictable Failure</strong>；警惕 <strong>Capability-Reliability Gap</strong>（HAL 看板）</td><td style="text-align:center">L06 / L15</td></tr><tr><td style="text-align:left"><strong>Training 训练难</strong></td><td style="text-align:left">奖励稀疏、长程信用分配难</td><td style="text-align:left">Rollout 轨迹采样极其昂贵</td><td style="text-align:center">L09 / L11</td></tr><tr><td style="text-align:left"><strong>Long-horizon 长程</strong></td><td style="text-align:left">上下文膨胀与目标漂移</td><td style="text-align:left">Context Rot、注意力分散、忘记初始目标</td><td style="text-align:center">L02 / L06 / L07</td></tr><tr><td style="text-align:left"><strong>Safety 安全防线</strong></td><td style="text-align:left"><strong>Task Completion ≠ Safety Compliance</strong></td><td style="text-align:left">视觉弹窗对抗攻击成功率 <strong>87%</strong>；<strong>PrivacyLens</strong> 隐私泄露；<strong>Reward Tampering</strong>；<strong>Multi-agent Collusion</strong></td><td style="text-align:center">L17</td></tr><tr><td style="text-align:left"><strong>Evaluation 评测难</strong></td><td style="text-align:left">只追单维准确率导致过度设计</td><td style="text-align:left"><strong>Kapoor et al. (2025)</strong>：简单重试基线常以 <strong>1/50 成本</strong>打平复杂 SOTA 框架 → 必须看 <strong>Cost-Accuracy 帕累托前沿</strong></td><td style="text-align:center">L10 / L13–16</td></tr></tbody></table></div>
+<details class="accordion"><summary><span class="acc-title">📜 展开速览：Agent 演进简史（1973–2026，Slides 18–27）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ol class="md-ol"><li><strong>符号与分布式起源（1973–1986）</strong>：Hewitt 等人提出 <strong>Actor Formalism</strong>（1973）→ Contract Net Protocol（1980）→ Minsky《Society of Mind》（1986）。</li><li><strong>经典定义（1990s）</strong>：Wooldridge &amp; Jennings（1995）四特性（<strong>自主性、协作性、反应性、主动性</strong>）；Russell &amp; Norvig（1995）“传感器感知 + 执行器行动”。</li><li><strong>强化学习时代（1998–2015）</strong>：Sutton &amp; Barto Agent-Environment Loop → DQN（2015）。</li><li><strong>LLM 时代爆发（2020–至今）</strong>：GPT-3 ICL → MRKL（2022）→ <strong>ReAct（2022.10）</strong> → ChatGPT / GPT-4 / BabyAGI / AutoGPT（2023）→ Agentic Capability 跃迁。</li></ol></div></details>
+<hr class="section-divider">
+<h2 id="sec-5" class="md-h2">🗺️ 二、L01 怎么学（按顺序 4 步走）<a class="anchor-link" href="#sec-5" aria-label="Link to section">#</a></h2>
+<h3 id="sec-6" class="md-h3">Step 1 · 带着 5 个锚点问题看课（⏱️ 90 min）<a class="anchor-link" href="#sec-6" aria-label="Link to section">#</a></h3>
+<p class="md-p">对照 <a href="https://youtu.be/DGI4vucR71w" target="_blank" rel="noopener noreferrer">YouTube 视频<span class="ext-arrow" aria-hidden="true">↗</span></a> 与 <a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf" target="_blank" rel="noopener noreferrer">lecture01.pdf<span class="ext-arrow" aria-hidden="true">↗</span></a>，边看边找答案：</p>
+<ol class="md-ol"><li>为什么 <code>AlphaCode 2</code> 算 <strong>Workflow</strong>，而 <code>SWE-agent</code> 算 <strong>Agent</strong>？</li><li>若单步准确率 <code>90%</code>、连走 <code>10</code> 步无纠错，端到端成功率只剩多少？（<code>0.9¹⁰ ≈ 34.9%</code>）</li><li><code>ReAct</code> 如何解决纯 <code>CoT</code> 的幻觉问题（<em>Apple Remote → Front Row</em> 案例）？</li><li><code>Episodic / Semantic / Procedural</code> 三类记忆的 Write / Read 机制有何区别？</li><li>为什么“模型能力变强”并不自动等于“Agent 足够可靠”？</li></ol>
+<h3 id="sec-7" class="md-h3">Step 2 · 按优先级精读 3 篇官方必读文献（⏱️ 90 min）<a class="anchor-link" href="#sec-7" aria-label="Link to section">#</a></h3>
+<div class="table-wrap"><table class="md-table"><thead><tr><th style="text-align:center">顺序</th><th style="text-align:left">必读文献</th><th style="text-align:center">耗时</th><th style="text-align:left">必抓核心要点</th></tr></thead><tbody><tr><td style="text-align:center"><strong>①</strong></td><td style="text-align:left"><a href="https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/" target="_blank" rel="noopener noreferrer">The Shift from Models to Compound AI Systems<span class="ext-arrow" aria-hidden="true">↗</span></a> <em>(Zaharia et al., BAIR 2024)</em></td><td style="text-align:center"><code>20 min</code></td><td style="text-align:left">为什么单靠大模型不够？复合系统的 4 大新工程难题</td></tr><tr><td style="text-align:center"><strong>②</strong></td><td style="text-align:left"><a href="https://lilianweng.github.io/posts/2023-06-23-agent/" target="_blank" rel="noopener noreferrer">LLM Powered Autonomous Agents<span class="ext-arrow" aria-hidden="true">↗</span></a> <em>(Lilian Weng, 2023)</em></td><td style="text-align:center"><code>25 min</code></td><td style="text-align:left">速览 Planning / Memory / Tool Use 经典图谱</td></tr><tr><td style="text-align:center"><strong>③</strong></td><td style="text-align:left"><a href="https://arxiv.org/abs/2407.01502" target="_blank" rel="noopener noreferrer">AI Agents That Matter<span class="ext-arrow" aria-hidden="true">↗</span></a> <em>(Kapoor et al., TMLR 2025)</em></td><td style="text-align:center"><code>45 min</code></td><td style="text-align:left"><strong>本讲最重磅！</strong> 批判唯准确率论、<strong>Cost-Accuracy 帕累托前沿</strong>与 Holdout 过拟合</td></tr></tbody></table></div>
+<h3 id="sec-8" class="md-h3">Step 3 · 真实代码落位（⏱️ 30 min）<a class="anchor-link" href="#sec-8" aria-label="Link to section">#</a></h3>
+<p class="md-p">打开你当前仓库的 <code>claude-200line/</code> 或 <code>agent-scratch(cs2680)/assignment2/</code>，逐行标注 <strong>LLM Core / Reasoning / Memory / Tools(4步) / Environment</strong> 各自对应的代码位置。</p>
+<h3 id="sec-9" class="md-h3">Step 4 · 完成下方产出与通关 Checklist（⏱️ 30 min）<a class="anchor-link" href="#sec-9" aria-label="Link to section">#</a></h3>
+<hr class="section-divider">
+<h2 id="sec-10" class="md-h2">✅ 三、你需要完成什么（点击展开任务卡，写入 <code>L01_NOTES.md</code>）<a class="anchor-link" href="#sec-10" aria-label="Link to section">#</a></h2>
+<div class="acc-controls"><button type="button" class="filter-pill" id="acc-expand-all">展开全部任务卡</button><button type="button" class="filter-pill" id="acc-collapse-all">收起全部任务卡</button></div>
+<details class="accordion" open><summary><span class="acc-title">📌 必做 1 · 6 道闭卷口试自测题（检验是否真懂）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><p class="md-p">合上 Slides，每题用 3～5 句话答在 <code>cs329z/L01/L01_NOTES.md</code>：</p>
+<ol class="md-ol"><li><strong>概念辨析</strong>：一句话讲清 Compound AI System、Workflow、Autonomous Agent 的包含与区别，各举 1 例。</li><li><strong>边界划分</strong>：拆解最小 Coding Agent 的 5 个组件时，<strong>Memory</strong> 和 <strong>Environment</strong> 的边界在哪里？</li><li><strong>工具解剖</strong>：Tool Call 的 4 个步骤是什么？哪步适合做<strong>约束解码</strong>？哪步必须做<strong>沙箱隔离</strong>？</li><li><strong>帕累托权衡</strong>：复杂多步反思 Agent 准确率高 2% 但费用贵 20 倍，按《AI Agents That Matter》如何评判？</li><li><strong>可靠性三维度</strong>：各举一个反例说明 Consistency、Robustness、Predictable Failure Modes 分别测什么。</li><li><strong>安全盲区</strong>：为什么评测集 100% 通过的 Agent 上线仍可能出事故？写出 L01 提到的至少 2 种安全失效场景。</li></ol></div></details>
+<details class="accordion"><summary><span class="acc-title">📌 必做 2 · 4 个业务场景 Workflow vs. Agent 选型表</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><p class="md-p">将下表复制到 <code>L01_NOTES.md</code> 填写选型（<code>单次 LLM / 纯代码</code>、<code>固定 Workflow</code>、<code>自主 Agent</code>）与理由：</p>
+<div class="table-wrap"><table class="md-table"><thead><tr><th style="text-align:left">业务场景</th><th style="text-align:center">你的选型</th><th style="text-align:left">核心理由（不确定性 / 容错成本 / 性价比）</th></tr></thead><tbody><tr><td style="text-align:left"><strong>A.</strong> 每天定时把 50 封客户邮件按 5 个固定类别打标并入库</td><td style="text-align:center"><em>待填</em></td><td style="text-align:left"><em>待填</em></td></tr><tr><td style="text-align:left"><strong>B.</strong> 给大型开源仓库提 PR，修复描述模糊、需跨文件定位与反复跑单测的 Bug</td><td style="text-align:center"><em>待填</em></td><td style="text-align:left"><em>待填</em></td></tr><tr><td style="text-align:left"><strong>C.</strong> 将 PDF 财报按固定模板抽 12 个财务字段，并用 Python 校验勾稽关系</td><td style="text-align:center"><em>待填</em></td><td style="text-align:left"><em>待填</em></td></tr><tr><td style="text-align:left"><strong>D.</strong> 自主调研“2026 主流开源向量数据库选型”，查资料对比并撰写技术报告</td><td style="text-align:center"><em>待填</em></td><td style="text-align:left"><em>待填</em></td></tr></tbody></table></div></div></details>
+<details class="accordion"><summary><span class="acc-title">📌 必做 3 · 种下 Course Project 选题种子（可复制模板）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><p class="md-p">提前用 <strong>System / Data / Evals</strong> 三层框架写 2～3 个想做的 Agent 想法：</p>
+<div class="code-card"><div class="code-bar"><span class="code-lang">MARKDOWN</span><button type="button" class="copy-btn" data-copy-target="code-1">复制代码</button></div><pre><code id="code-1">### 项目想法 #1：&lt;一句话名称&gt;
+- **Problem**：解决什么真实痛点？为什么不能用普通脚本或固定 Workflow 搞定？
+- **System**：核心需要哪些工具（Tools）、运行环境（Env）和记忆（Memory）？
+- **Data**：测试任务与输入数据从哪里获取？（拒绝“手动编 2 个例子”）
+- **Evals**：如何自动化/客观衡量成败？（代码校验 / LLM Judge / 成本与耗时指标）</code></pre></div></div></details>
+<details class="accordion"><summary><span class="acc-title">⭐ 选做加分项 &amp; 课堂延伸资料直链</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ul class="md-ul"><li><strong>代码解剖</strong>：把本仓库 <code>claude-200line/</code> 的核心代码映射到 L01 的 5 大组件。</li><li><strong>数据直觉</strong>：打开 <a href="https://hal.cs.princeton.edu/reliability/" target="_blank" rel="noopener noreferrer">Princeton HAL Reliability Dashboard<span class="ext-arrow" aria-hidden="true">↗</span></a> 观察前沿模型“能力 vs. 可靠性”真实差距。</li><li><strong>课堂点名延伸资料</strong>：<ul class="md-ul nested"><li><a href="https://www.anthropic.com/research/AI-assistance-coding-skills" target="_blank" rel="noopener noreferrer">Anthropic (2026): AI Assistance and Coding Skills<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li><a href="https://harnessaudit.github.io/" target="_blank" rel="noopener noreferrer">HarnessAudit Bench<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://www.anthropic.com/research/reward-tampering" target="_blank" rel="noopener noreferrer">Anthropic: Reward Tampering<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li><a href="https://arxiv.org/abs/2411.02391" target="_blank" rel="noopener noreferrer">Pop-up Attacks on VLM Agents (arXiv:2411.02391)<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2409.00138" target="_blank" rel="noopener noreferrer">PrivacyLens (NeurIPS 2024)<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li><a href="https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/#core-takeaways-about-this-incident" target="_blank" rel="noopener noreferrer">METR (2026): Multi-agent Collusion Investigation<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>学生拓展视频：Minxuan Cao — <a href="https://youtu.be/jtp9G5dfpXw" target="_blank" rel="noopener noreferrer">Context Language Models<span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul></li></ul></div></details>
+<h3 id="sec-11" class="md-h3">🏁 L01 通关验收 Checklist<a class="anchor-link" href="#sec-11" aria-label="Link to section">#</a></h3>
+<ul class="checklist"><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="l01-cb-1"><span class="check-box" aria-hidden="true"></span><span class="check-text"><strong>看课</strong>：看完 Lecture 01 视频并通读 71 页 <code>lecture01.pdf</code></span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="l01-cb-2"><span class="check-box" aria-hidden="true"></span><span class="check-text"><strong>精读</strong>：读完 3 篇官方必读文献（Compound AI / Lilian Weng / <em>AI Agents That Matter</em>）</span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="l01-cb-3"><span class="check-box" aria-hidden="true"></span><span class="check-text"><strong>输出</strong>：完成 <code>cs329z/L01/L01_NOTES.md</code>（6 道闭卷题 + 4 场景选型表 + 2～3 个项目种子）</span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="l01-cb-4"><span class="check-box" aria-hidden="true"></span><span class="check-text"><strong>环境</strong>：确认本地 <code>uv</code> 已安装可用，为后续 L05 与 HW1 铺路</span></label></li></ul>
+        </article>
+
+        <nav class="pager" aria-label="章节翻页">
+          <a class="pager-card prev" href="../index.html"><span class="pager-dir">← 上一节</span><span class="pager-title">课程总览</span></a><a class="pager-card next" href="../L02/L02_STUDY_GUIDE.html"><span class="pager-dir">下一节 →</span><span class="pager-title">L02 · LLMs for Builders</span></a>
+        </nav>
+      </div>
+    </main>
+
+    <aside class="toc" aria-label="本页目录">
+      <div class="toc-title">本页目录</div>
+      <ul class="toc-list">
+        <li><a class="toc-link lvl-2" href="#sec-1">一、核心知识图谱（71 页 Slides 精华）</a></li><li><a class="toc-link lvl-3" href="#sec-2">1. 五大核心组件速查表（Slides 29–53）</a></li><li><a class="toc-link lvl-3" href="#sec-3">2. 核心分水岭：Workflow vs. Autonomous Agent（Slides 55–56）</a></li><li><a class="toc-link lvl-3" href="#sec-4">3. 五大开放挑战（Slides 61–70）</a></li><li><a class="toc-link lvl-2" href="#sec-5">二、L01 怎么学（按顺序 4 步走）</a></li><li><a class="toc-link lvl-3" href="#sec-6">Step 1 · 带着 5 个锚点问题看课（⏱️ 90 min）</a></li><li><a class="toc-link lvl-3" href="#sec-7">Step 2 · 按优先级精读 3 篇官方必读文献（⏱️ 90 min）</a></li><li><a class="toc-link lvl-3" href="#sec-8">Step 3 · 真实代码落位（⏱️ 30 min）</a></li><li><a class="toc-link lvl-3" href="#sec-9">Step 4 · 完成下方产出与通关 Checklist（⏱️ 30 min）</a></li><li><a class="toc-link lvl-2" href="#sec-10">三、你需要完成什么（点击展开任务卡，写入 L01_NOTES.md）</a></li><li><a class="toc-link lvl-3" href="#sec-11">L01 通关验收 Checklist</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <script>
+(function () {
+  const htmlEl = document.documentElement;
+  const savedTheme = localStorage.getItem('cs329z-theme');
+  if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    htmlEl.setAttribute('data-theme', 'dark');
+  }
+
+  function updateThemeBtn() {
+    const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+    document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+      btn.textContent = isDark ? '☀ 浅色' : '☾ 深色';
+    });
+  }
+  updateThemeBtn();
+
+  document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      htmlEl.setAttribute('data-theme', next);
+      localStorage.setItem('cs329z-theme', next);
+      updateThemeBtn();
+    });
+  });
+
+  // Mobile sidebar drawer
+  const sidebar = document.getElementById('sidebar');
+  const scrim = document.getElementById('scrim');
+  document.querySelectorAll('[data-menu-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+      scrim.classList.toggle('open');
+    });
+  });
+  if (scrim) {
+    scrim.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      scrim.classList.remove('open');
+    });
+  }
+
+  // Reading progress bar
+  const progressBar = document.getElementById('read-progress');
+  function updateProgress() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+    if (progressBar) progressBar.style.width = pct + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  updateProgress();
+
+  // Persistent interactive checklists
+  const cbs = Array.from(document.querySelectorAll('.study-cb'));
+  const chip = document.getElementById('progress-chip');
+  function refreshChecklistCounter() {
+    if (!chip) return;
+    if (cbs.length === 0) {
+      chip.style.display = 'none';
+      return;
+    }
+    const done = cbs.filter(c => c.checked).length;
+    chip.textContent = `已完成 ${done} / ${cbs.length} 项`;
+    chip.classList.toggle('done', done === cbs.length);
+  }
+  cbs.forEach(cb => {
+    const key = 'cs329z-cb-' + cb.dataset.cbId;
+    cb.checked = localStorage.getItem(key) === '1';
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      refreshChecklistCounter();
+    });
+  });
+  refreshChecklistCounter();
+
+  // Copy code buttons
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const target = document.getElementById(btn.dataset.copyTarget);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent);
+        const orig = btn.textContent;
+        btn.textContent = '已复制 ✓';
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      } catch (_) {
+        btn.textContent = '请手动复制';
+      }
+    });
+  });
+
+  // Right TOC ScrollSpy
+  const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+  const headings = tocLinks.map(l => document.getElementById(l.getAttribute('href').slice(1))).filter(Boolean);
+  if (headings.length > 0 && 'IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          tocLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + entry.target.id));
+        }
+      });
+    }, { rootMargin: '-12% 0px -75% 0px' });
+    headings.forEach(h => obs.observe(h));
+    if (tocLinks[0]) tocLinks[0].classList.add('active');
+  }
+
+  // Overview page: sync L01-L03 completion chips + accordion controls + syllabus filter
+  document.querySelectorAll('[data-lesson-progress]').forEach(el => {
+    const pid = el.dataset.lessonProgress;
+    const total = parseInt(el.dataset.lessonTotal || '4', 10);
+    let done = 0;
+    for (let k = 1; k <= total; k++) {
+      if (localStorage.getItem(`cs329z-cb-${pid}-cb-${k}`) === '1') done++;
+    }
+    el.textContent = done === total ? `✓ 已通关 (${done}/${total})` : `进度 ${done}/${total}`;
+    el.classList.toggle('done', done === total);
+  });
+
+  const accAllOpen = document.getElementById('acc-expand-all');
+  const accAllClose = document.getElementById('acc-collapse-all');
+  if (accAllOpen) {
+    accAllOpen.addEventListener('click', () => {
+      document.querySelectorAll('.accordion').forEach(d => d.open = true);
+    });
+  }
+  if (accAllClose) {
+    accAllClose.addEventListener('click', () => {
+      document.querySelectorAll('.accordion').forEach(d => d.open = false);
+    });
+  }
+
+  // Syllabus table module filter (auto-mounted on the 19-lecture table)
+  const syllabusTable = Array.from(document.querySelectorAll('.md-table')).find(t => {
+    const firstTh = t.querySelector('thead th');
+    return firstTh && firstTh.textContent.trim() === '讲次';
+  });
+  if (syllabusTable) {
+    const rows = Array.from(syllabusTable.querySelectorAll('tbody tr'));
+    const modules = ['全部', ...Array.from(new Set(rows.map(r => (r.cells[1]?.textContent || '').trim()).filter(Boolean)))];
+    const bar = document.createElement('div');
+    bar.className = 'filter-bar';
+    modules.forEach((mod, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-pill' + (idx === 0 ? ' active' : '');
+      const count = idx === 0 ? rows.length : rows.filter(r => (r.cells[1]?.textContent || '').trim() === mod).length;
+      btn.textContent = `${mod} (${count})`;
+      btn.addEventListener('click', () => {
+        bar.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        rows.forEach(r => {
+          const m = (r.cells[1]?.textContent || '').trim();
+          r.style.display = (mod === '全部' || m === mod) ? '' : 'none';
+        });
+      });
+      bar.appendChild(btn);
+    });
+    syllabusTable.parentElement.parentElement.insertBefore(bar, syllabusTable.parentElement);
+  }
+
+  // Render KaTeX math if CDN loaded (idempotent across DOMContentLoaded & load)
+  function renderKatex() {
+    if (window.__cs329zKatexDone || typeof renderMathInElement !== 'function') return;
+    window.__cs329zKatexDone = true;
+    renderMathInElement(document.getElementById('article'), {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false }
+      ],
+      throwOnError: false
+    });
+  }
+  window.addEventListener('DOMContentLoaded', renderKatex);
+  window.addEventListener('load', renderKatex);
+})();
+</script>
+</body>
+</html>

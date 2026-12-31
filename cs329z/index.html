@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stanford CS329Z：Engineering AI Agents | Stanford CS329Z</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <style>
+:root {
+  --bg: #FAF9F6;
+  --surface: #FFFFFF;
+  --surface-subtle: #F4F2EC;
+  --border: #E7E4DC;
+  --border-strong: #D6D1C6;
+  --text: #1C1917;
+  --text-secondary: #44403C;
+  --text-muted: #78716C;
+  --accent: #8C1515;
+  --accent-hover: #6E1010;
+  --accent-soft: #FDF2F2;
+  --accent-border: #F2C9C9;
+  --tip-bg: #F0FDF4;
+  --tip-border: #86EFAC;
+  --tip-text: #166534;
+  --warn-bg: #FFFBEB;
+  --warn-border: #FCD34D;
+  --warn-text: #92400E;
+  --code-bg: #1E1E24;
+  --code-text: #F3F4F6;
+  --inline-code-bg: #F1EFEA;
+  --inline-code-text: #8C1515;
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);
+  --shadow-md: 0 8px 24px rgba(28, 25, 23, 0.06);
+  --radius: 14px;
+  --sidebar-w: 272px;
+  --toc-w: 232px;
+}
+
+[data-theme="dark"] {
+  --bg: #0E1015;
+  --surface: #151922;
+  --surface-subtle: #1C212D;
+  --border: #262C3B;
+  --border-strong: #374054;
+  --text: #ECEEF2;
+  --text-secondary: #CBD2DF;
+  --text-muted: #8E99AD;
+  --accent: #F06A6A;
+  --accent-hover: #FF8787;
+  --accent-soft: rgba(240, 106, 106, 0.12);
+  --accent-border: rgba(240, 106, 106, 0.34);
+  --tip-bg: rgba(34, 197, 94, 0.10);
+  --tip-border: rgba(74, 222, 128, 0.35);
+  --tip-text: #86EFAC;
+  --warn-bg: rgba(245, 158, 11, 0.11);
+  --warn-border: rgba(251, 191, 36, 0.35);
+  --warn-text: #FCD34D;
+  --code-bg: #0B0D12;
+  --code-text: #E5E7EB;
+  --inline-code-bg: #202634;
+  --inline-code-text: #FCA5A5;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.78;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Reading Progress Bar */
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), #D97706);
+  z-index: 1000;
+  transition: width 0.08s linear;
+}
+
+/* Layout Shell */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Left Sidebar */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 200;
+  transition: transform 0.24s ease, background-color 0.2s ease;
+}
+
+.brand {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.brand-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 12px;
+}
+
+.nav-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0 10px 8px;
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--text-secondary);
+  transition: all 0.16s ease;
+  border: 1px solid transparent;
+}
+
+.nav-link:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.nav-link.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.nav-badge {
+  flex-shrink: 0;
+  width: 34px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.nav-link.active .nav-badge {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.nav-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.nav-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-desc {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-quick-links {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-quick-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-quick-links a:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.sidebar-footer {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+}
+
+.tool-btn {
+  flex: 1;
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.tool-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+/* Mobile Header */
+.mobile-bar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 150;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mobile-menu-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 180;
+}
+
+/* Main Content Area */
+.main-wrap {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  margin-right: var(--toc-w);
+  min-width: 0;
+}
+
+.content-container {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 36px 36px 84px;
+}
+
+/* Hero Card */
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px 30px 26px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent), #C2410C, #D97706);
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.hero-badge {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.progress-chip {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+
+.progress-chip.done {
+  color: var(--tip-text);
+  background: var(--tip-bg);
+  border-color: var(--tip-border);
+}
+
+.hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(24px, 3vw, 31px);
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.hero-desc {
+  margin: 0 0 20px;
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #FFFFFF;
+  border: 1px solid var(--accent);
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-ghost:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+/* Typography & Markdown Blocks */
+.article a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent-border);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.article a:hover {
+  color: var(--accent-hover);
+  border-bottom-color: var(--accent-hover);
+}
+
+.ext-arrow {
+  font-size: 0.78em;
+  margin-left: 2px;
+  opacity: 0.75;
+}
+
+.md-h2 {
+  margin: 44px 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  scroll-margin-top: 24px;
+}
+
+.md-h3 {
+  margin: 28px 0 12px;
+  font-size: 17.5px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+  scroll-margin-top: 24px;
+}
+
+.md-h4 {
+  margin: 20px 0 8px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.anchor-link {
+  margin-left: 8px;
+  font-size: 0.8em;
+  color: var(--text-muted) !important;
+  border: none !important;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.md-h2:hover .anchor-link,
+.md-h3:hover .anchor-link { opacity: 0.7; }
+
+.md-p {
+  margin: 0 0 14px;
+  color: var(--text-secondary);
+}
+
+.section-divider {
+  border: 0;
+  height: 1px;
+  background: var(--border);
+  margin: 30px 0;
+}
+
+code {
+  font-family: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.87em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+/* Callouts */
+.callout {
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin: 20px 0;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+}
+
+.callout-important {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  border-left-color: var(--accent);
+}
+
+.callout-tip {
+  background: var(--tip-bg);
+  border-color: var(--tip-border);
+  border-left-color: #16A34A;
+}
+
+.callout-warning, .callout-caution {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  border-left-color: #D97706;
+}
+
+.callout-note {
+  background: var(--surface-subtle);
+  border-left-color: var(--text-muted);
+}
+
+.callout-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+
+.callout-important .callout-title { color: var(--accent); }
+.callout-tip .callout-title { color: var(--tip-text); }
+.callout-warning .callout-title { color: var(--warn-text); }
+
+.callout-body p:last-child,
+.callout-body ol:last-child,
+.callout-body ul:last-child { margin-bottom: 0; }
+
+.md-quote {
+  margin: 18px 0;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 12px 12px 0;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+}
+
+/* Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 18px 0 24px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.md-table th {
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-weight: 750;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.md-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+
+.md-table tbody tr:last-child td { border-bottom: none; }
+.md-table tbody tr:hover td { background: var(--surface-subtle); }
+
+.meta-table th:first-child,
+.meta-table td:first-child {
+  width: 120px;
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--text);
+}
+
+/* Lists */
+.md-ul, .md-ol {
+  margin: 10px 0 18px;
+  padding-left: 22px;
+  color: var(--text-secondary);
+}
+
+.md-ul li, .md-ol li {
+  margin-bottom: 7px;
+}
+
+.md-ul.nested {
+  margin: 6px 0 4px;
+}
+
+/* Interactive Checklist */
+.checklist {
+  list-style: none;
+  padding: 14px 18px;
+  margin: 16px 0 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.check-item {
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.check-item:last-child { border-bottom: none; }
+
+.check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.study-cb {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.check-box {
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  margin-top: 4px;
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.study-cb:checked + .check-box {
+  background: #16A34A;
+  border-color: #16A34A;
+}
+
+.study-cb:checked + .check-box::after {
+  content: "✓";
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.study-cb:checked ~ .check-text {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Code Blocks */
+.code-card {
+  margin: 18px 0 22px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.code-lang {
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #9CA3AF;
+}
+
+.copy-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #E5E7EB;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.copy-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+.code-card pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+}
+
+.code-card pre code {
+  background: transparent;
+  color: var(--code-text);
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* Accordion (<details>) */
+.accordion {
+  margin: 18px 0 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.accordion summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 14px 18px;
+  font-size: 14.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-subtle);
+  transition: background 0.15s ease;
+}
+
+.accordion summary::-webkit-details-marker { display: none; }
+.accordion[open] summary { border-bottom: 1px solid var(--border); }
+.accordion[open] .acc-chevron { transform: rotate(180deg); }
+.acc-chevron { transition: transform 0.2s ease; color: var(--text-muted); }
+
+.accordion-body {
+  padding: 14px 20px;
+}
+
+/* Math Blocks */
+.math-block {
+  margin: 18px 0;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  text-align: center;
+}
+
+/* Bespoke SVG Diagrams */
+.diagram-card {
+  margin: 22px 0 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.diagram-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.diagram-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.diagram-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.diagram-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.svg-box-subtle { fill: var(--surface-subtle); stroke: var(--border-strong); stroke-width: 1.5; }
+.svg-box-card { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; }
+.svg-box-primary { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.8; }
+.svg-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; fill: var(--text-muted); }
+.svg-kicker-accent { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; fill: var(--accent); }
+.svg-title { font-size: 15px; font-weight: 800; fill: var(--text); }
+.svg-title-sm { font-size: 13.5px; font-weight: 750; fill: var(--text); }
+.svg-sub { font-size: 11.5px; fill: var(--text-secondary); }
+.svg-line-accent { fill: none; stroke: var(--accent); stroke-width: 2; }
+.svg-line-muted { fill: none; stroke: var(--text-muted); stroke-width: 1.6; }
+.svg-line-dashed { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 6 4; }
+.svg-pill { fill: var(--surface); stroke: var(--accent-border); stroke-width: 1.2; }
+.svg-pill-text { font-size: 11px; font-weight: 700; fill: var(--accent); }
+.svg-edge-label { font-size: 11px; font-weight: 600; fill: var(--text-muted); }
+
+/* Prev / Next Pagination */
+.pager {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.pager-card {
+  display: block;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.pager-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.pager-card.next { text-align: right; }
+
+.pager-dir {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.pager-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--text);
+}
+
+/* Right Sticky TOC */
+.toc {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--toc-w);
+  padding: 36px 18px 24px 12px;
+  overflow-y: auto;
+}
+
+.toc-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 12px 10px;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--border);
+}
+
+.toc-link {
+  display: block;
+  padding: 5px 10px 5px 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  margin-left: -1px;
+  transition: all 0.15s ease;
+}
+
+.toc-link.lvl-3 {
+  padding-left: 22px;
+  font-size: 12px;
+}
+
+.toc-link:hover { color: var(--text); }
+
+.toc-link.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight: 650;
+}
+
+/* Overview Dashboard Widgets */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 0 0 22px;
+}
+
+.pillar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.pillar-num {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.pillar-card h3 {
+  margin: 0 0 6px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.pillar-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.quickstart-section {
+  margin: 0 0 26px;
+}
+
+.section-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+
+.section-kicker span {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.lesson-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.lesson-card {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.18s ease;
+}
+
+.lesson-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.lesson-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.lesson-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: var(--accent);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.lesson-time {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.lesson-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.lesson-card p {
+  margin: 0 0 12px;
+  font-size: 12.8px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.lesson-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.lesson-status {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.lesson-status.done { color: var(--tip-text); }
+
+/* Grading Stacked Bar */
+.grade-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin: 0 0 26px;
+  box-shadow: var(--shadow-sm);
+}
+
+.grade-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  margin: 10px 0 12px;
+}
+
+.grade-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.grade-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.grade-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+/* Lecture KPI Strip & 4-Step Mini Timeline */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.kpi-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 15px;
+  box-shadow: var(--shadow-sm);
+}
+
+.kpi-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.kpi-value {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.step-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 0 0 26px;
+}
+
+.step-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.step-time {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.step-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 750;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.step-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Filter Bar & Accordion Controls */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.filter-pill {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 650;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.filter-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.acc-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: -4px 0 12px;
+}
+
+/* Responsive */
+@media (max-width: 1260px) {
+  .toc { display: none; }
+  .main-wrap { margin-right: 0; }
+}
+
+@media (max-width: 920px) {
+  .mobile-bar { display: flex; }
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .scrim.open { display: block; }
+  .main-wrap { margin-left: 0; }
+  .content-container { padding: 22px 18px 64px; }
+  .hero { padding: 22px 20px; }
+  .pager, .dashboard-grid, .lesson-cards { grid-template-columns: 1fr; }
+  .kpi-strip, .step-strip { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Print Styles */
+@media print {
+  .sidebar, .toc, .mobile-bar, .read-progress, .copy-btn, .pager { display: none !important; }
+  .main-wrap { margin: 0 !important; }
+  .content-container { max-width: 100%; padding: 0; }
+  body { background: #FFFFFF; color: #000000; }
+  .hero, .diagram-card, .table-wrap, .checklist { box-shadow: none; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress"></div>
+
+  <header class="mobile-bar">
+    <button type="button" class="mobile-menu-btn" data-menu-toggle>☰ 目录导航</button>
+    <strong>Stanford CS329Z</strong>
+    <button type="button" class="mobile-menu-btn" data-theme-toggle>☾ 深色</button>
+  </header>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="课程导航">
+      <div class="brand">
+        <span class="brand-pill">Stanford · Fall 2026</span>
+        <h2 class="brand-title">CS329Z 学习手册</h2>
+        <p class="brand-sub">Engineering AI Agents</p>
+      </div>
+
+      <div class="nav-scroll">
+        <div class="nav-section-label">学习指南</div>
+        <ul class="nav-list">
+          <li><a class="nav-link active" href="index.html"><span class="nav-badge">总览</span><span class="nav-meta"><span class="nav-name">课程总览</span><span class="nav-desc">10 大模块 · 8 阶段路线</span></span></a></li><li><a class="nav-link" href="L01/L01_STUDY_GUIDE.html"><span class="nav-badge">01</span><span class="nav-meta"><span class="nav-name">L01 · Intro to Agents</span><span class="nav-desc">架构解剖与五大挑战</span></span></a></li><li><a class="nav-link" href="L02/L02_STUDY_GUIDE.html"><span class="nav-badge">02</span><span class="nav-meta"><span class="nav-name">L02 · LLMs for Builders</span><span class="nav-desc">架构、KV Cache 与上下文工程</span></span></a></li><li><a class="nav-link" href="L03/L03_STUDY_GUIDE.html"><span class="nav-badge">03</span><span class="nav-meta"><span class="nav-name">L03 · RAG + Agents</span><span class="nav-desc">BM25、ColBERT 与 9 大失效</span></span></a></li>
+        </ul>
+
+        <div class="nav-section-label">官方入口</div>
+        <ul class="nav-quick-links">
+          <li><a href="https://cs329z.stanford.edu/" target="_blank" rel="noopener noreferrer">课程官网<span>↗</span></a></li>
+          <li><a href="https://github.com/cs329z/assignment1-harness" target="_blank" rel="noopener noreferrer">HW1 · Agent Harness<span>↗</span></a></li>
+          <li><a href="https://github.com/cs329z/assignment2-harness" target="_blank" rel="noopener noreferrer">HW2 · Agent Evals<span>↗</span></a></li>
+          <li><a href="https://github.com/cs329z/lecture5-frameworks" target="_blank" rel="noopener noreferrer">L05 · Frameworks 代码<span>↗</span></a></li>
+          <li><a href="https://cs329z.stanford.edu/paper-videos.html" target="_blank" rel="noopener noreferrer">学生 Paper Videos<span>↗</span></a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="tool-btn" data-theme-toggle>☾ 深色</button>
+        <button type="button" class="tool-btn" onclick="window.print()">⎙ 打印 PDF</button>
+      </div>
+    </aside>
+
+    <main class="main-wrap">
+      <div class="content-container">
+        <section class="hero">
+          <div class="hero-top">
+            <span class="hero-badge">COURSE OVERVIEW</span>
+            <span class="progress-chip" id="progress-chip">已完成 0 项</span>
+          </div>
+          <h1>Stanford CS329Z：Engineering AI Agents</h1>
+          <p class="hero-desc">从单一语言模型迈向复合 AI 系统与自主智能体 — 完整课程拆解、19 讲大纲与 8 阶段自学路线图</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://cs329z.stanford.edu/" target="_blank" rel="noopener noreferrer">课程官网 <span aria-hidden="true">↗</span></a><a class="btn btn-ghost" href="https://github.com/cs329z/assignment1-harness" target="_blank" rel="noopener noreferrer">HW1 Harness 仓库 <span aria-hidden="true">↗</span></a><a class="btn btn-ghost" href="https://github.com/cs329z/assignment2-harness" target="_blank" rel="noopener noreferrer">HW2 Evals 仓库 <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
+
+        
+        <section class="dashboard-grid" aria-label="课程三大核心支柱">
+          <div class="pillar-card">
+            <span class="pillar-num">PILLAR 01 · SYSTEM</span>
+            <h3>系统与编排</h3>
+            <p>先禁用框架从零手写 RAG / MCP / Agent Loop（HW1），再掌握 DSPy / LangGraph、记忆与多智能体边界。</p>
+          </div>
+          <div class="pillar-card">
+            <span class="pillar-num">PILLAR 02 · DATA</span>
+            <h3>数据与优化</h3>
+            <p>用 Traces、合成数据（SWE-smith）与数据飞轮驱动迭代，并用 GEPA / GRPO 优化 Prompt 与模型权重。</p>
+          </div>
+          <div class="pillar-card">
+            <span class="pillar-num">PILLAR 03 · EVALS</span>
+            <h3>严谨评测与安全</h3>
+            <p>用 4 元组基准、Harbor 容器（HW2）、LLM-as-Judge 与成本帕累托替代“跑通 1 个 Demo”。</p>
+          </div>
+        </section>
+
+        <section class="quickstart-section" aria-label="分讲详解快速入口">
+          <div class="section-kicker">
+            <span>⚡ 立刻开始学习（已精制分讲指南）</span>
+            <span>点击进入每讲详细路线与自测</span>
+          </div>
+          <div class="lesson-cards">
+            <a class="lesson-card" href="L01/L01_STUDY_GUIDE.html">
+              <div class="lesson-card-top">
+                <span class="lesson-tag">L01</span>
+                <span class="lesson-time">⏱ 3–5 小时</span>
+              </div>
+              <h3>Intro to Agentic Systems</h3>
+              <p>厘清 Workflow vs. Agent 边界、拆解五大组件与 ReAct 循环，看清五大开放难题。</p>
+              <div class="lesson-card-foot">
+                <span class="lesson-status" data-lesson-progress="l01" data-lesson-total="4">进度 0/4</span>
+                <span>进入学习 →</span>
+              </div>
+            </a>
+
+            <a class="lesson-card" href="L02/L02_STUDY_GUIDE.html">
+              <div class="lesson-card-top">
+                <span class="lesson-tag">L02</span>
+                <span class="lesson-time">⏱ 4–6 小时</span>
+              </div>
+              <h3>LLMs for Builders</h3>
+              <p>吃透 Softmax/Linear Attention、RLVR、KV Cache 保缓存铁律与 Context Engineering。</p>
+              <div class="lesson-card-foot">
+                <span class="lesson-status" data-lesson-progress="l02" data-lesson-total="4">进度 0/4</span>
+                <span>进入学习 →</span>
+              </div>
+            </a>
+
+            <a class="lesson-card" href="L03/L03_STUDY_GUIDE.html">
+              <div class="lesson-card-top">
+                <span class="lesson-tag">L03</span>
+                <span class="lesson-time">⏱ 4–6 小时</span>
+              </div>
+              <h3>RAG + Agents</h3>
+              <p>掌握切块/Contextual/HNSW、手写 BM25 &amp; RRF、ColBERT、Agentic RAG 与 9 大故障排错。</p>
+              <div class="lesson-card-foot">
+                <span class="lesson-status" data-lesson-progress="l03" data-lesson-total="4">进度 0/4</span>
+                <span>进入学习 →</span>
+              </div>
+            </a>
+          </div>
+        </section>
+
+        <section class="grade-card" aria-label="官方考核权重分布">
+          <div class="section-kicker" style="margin-bottom:0">
+            <span>📊 Stanford 官方考核权重（无笔试，重实战与评测）</span>
+            <span>Results 评测占大项目报告一半分数</span>
+          </div>
+          <div class="grade-bar" role="img" aria-label="Project 40%, Peer Review 20%, HW 15%, Quizzes 15%, Paper Video 10%">
+            <div style="width:40%;background:#8C1515" title="Course Project 40%"></div>
+            <div style="width:20%;background:#C2410C" title="Peer Review 20%"></div>
+            <div style="width:15%;background:#D97706" title="HW1 + HW2 15%"></div>
+            <div style="width:15%;background:#0F766E" title="HW Quizzes 15%"></div>
+            <div style="width:10%;background:#4F46E5" title="Paper Video 10%"></div>
+          </div>
+          <div class="grade-legend">
+            <span class="grade-item"><span class="grade-dot" style="background:#8C1515"></span><strong>Project 40%</strong></span>
+            <span class="grade-item"><span class="grade-dot" style="background:#C2410C"></span>Peer Review 20%</span>
+            <span class="grade-item"><span class="grade-dot" style="background:#D97706"></span>HW1 + HW2 15%</span>
+            <span class="grade-item"><span class="grade-dot" style="background:#0F766E"></span>闭卷口试 Quiz 15%</span>
+            <span class="grade-item"><span class="grade-dot" style="background:#4F46E5"></span>Paper Video 10%</span>
+          </div>
+        </section>
+
+
+        <article class="article" id="article">
+          <div class="callout callout-important"><div class="callout-title"><span class="callout-icon">◆</span>核心重点</div><div class="callout-body"><p class="md-p"><strong>一句话看懂这门课</strong>：斯坦福 NLP Group 研究生课程（Diyi Yang / Michael Ryan / John Yang，Fall 2026）。核心只围绕 <strong>三大支柱 —— System（系统架构）+ Data（数据飞轮）+ Evals（严谨评测）</strong>，带你走完 <strong>「无框架手写 Agent Harness → 框架与多智能体 → 优化与数据 → 工业级评测（Harbor/SWE-bench）→ 安全与前沿 Agent」</strong> 全链路。</p></div></div>
+<hr class="section-divider">
+<h2 id="sec-1" class="md-h2">🎯 一、核心主线与立刻开学的入口<a class="anchor-link" href="#sec-1" aria-label="Link to section">#</a></h2>
+
+<figure class="diagram-card">
+  <div class="diagram-header">
+    <span class="diagram-tag">LEARNING ROADMAP</span>
+    <span class="diagram-title">CS329Z 全程学习主线（10–12 周 · 两大硬核作业 + 综合大项目）</span>
+  </div>
+  <svg viewBox="0 0 860 220" class="diagram-svg" role="img" aria-label="CS329Z 全程学习主线">
+    <defs>
+      <marker id="arr-ov" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+      </marker>
+    </defs>
+
+    <!-- Row 1: Steps 1 -> 2 -> 3 -->
+    <rect x="18" y="18" width="244" height="74" rx="14" class="svg-box-subtle"/>
+    <text x="36" y="42" class="svg-kicker">STEP 1 · WEEK 1–2</text>
+    <text x="36" y="64" class="svg-title-sm">认知与 LLM 底座（L01–L02）</text>
+    <text x="36" y="81" class="svg-sub">三层工程观 · KV Cache · 上下文工程</text>
+
+    <path d="M 262 55 L 300 55" class="svg-line-accent" marker-end="url(#arr-ov)"/>
+
+    <rect x="308" y="18" width="244" height="74" rx="14" class="svg-box-primary"/>
+    <text x="326" y="42" class="svg-kicker-accent">STEP 2 · 硬核实战 HW1 ★</text>
+    <text x="326" y="64" class="svg-title-sm">无框架手写 Harness（L03–L04）</text>
+    <text x="326" y="81" class="svg-sub">RAG / BM25 / MCP / 沙箱 / 记忆 / HITL</text>
+
+    <path d="M 552 55 L 590 55" class="svg-line-accent" marker-end="url(#arr-ov)"/>
+
+    <rect x="598" y="18" width="244" height="74" rx="14" class="svg-box-card"/>
+    <text x="616" y="42" class="svg-kicker">STEP 3 · WEEK 3–5</text>
+    <text x="616" y="64" class="svg-title-sm">框架、记忆与多智能体（L05–L08）</text>
+    <text x="616" y="81" class="svg-sub">DSPy · LangGraph · MemGPT · A2A</text>
+
+    <!-- Connector Row 1 -> Row 2 -->
+    <path d="M 720 92 L 720 122" class="svg-line-accent" marker-end="url(#arr-ov)"/>
+
+    <!-- Row 2: Steps 6 <- 5 <- 4 (snake flow for zero visual clutter) -->
+    <rect x="598" y="130" width="244" height="74" rx="14" class="svg-box-card"/>
+    <text x="616" y="154" class="svg-kicker">STEP 4 · WEEK 5–7</text>
+    <text x="616" y="176" class="svg-title-sm">优化与数据飞轮（L09, L11–L12）</text>
+    <text x="616" y="193" class="svg-sub">GEPA / GRPO · 合成数据 · SWE-smith</text>
+
+    <path d="M 598 167 L 560 167" class="svg-line-accent" marker-end="url(#arr-ov)"/>
+
+    <rect x="308" y="130" width="244" height="74" rx="14" class="svg-box-primary"/>
+    <text x="326" y="154" class="svg-kicker-accent">STEP 5 · 硬核实战 HW2 ★</text>
+    <text x="326" y="176" class="svg-title-sm">严谨评测体系（L10, L13–L16）</text>
+    <text x="326" y="193" class="svg-sub">4 元组框架 · Harbor · LLM-as-Judge</text>
+
+    <path d="M 308 167 L 270 167" class="svg-line-accent" marker-end="url(#arr-ov)"/>
+
+    <rect x="18" y="130" width="244" height="74" rx="14" class="svg-box-subtle"/>
+    <text x="36" y="154" class="svg-kicker">STEP 6 · 终局交付</text>
+    <text x="36" y="176" class="svg-title-sm">安全、前沿与 Project（L17–L19）</text>
+    <text x="36" y="193" class="svg-sub">红队防御 · Coding/Proactive · 论文级项目</text>
+  </svg>
+</figure>
+
+<h3 id="sec-2" class="md-h3">课程定位一句话速查<a class="anchor-link" href="#sec-2" aria-label="Link to section">#</a></h3>
+<ul class="md-ul"><li><strong>和同仓库 <code>agent-scratch(cs2680)</code> 如何分工？</strong> <strong>CS2680</strong> 向下挖到底层 <strong>LLM Serving 推理引擎</strong>（vLLM / SGLang / PagedAttention）；<strong>CS329Z</strong> 向上做深 <strong>Agent Engineering 全链路</strong>（RAG / MCP / DSPy / Memory / Multi-Agent / GEPA / 数据飞轮 / Harbor 评测 / 隐私安全）。两门课正好上下互补。</li><li><strong>考核重心（无笔试，全实战）</strong>：<strong>Course Project 40%</strong>（其中 Results 评测占报告一半）｜ <strong>Peer Review 20%</strong> ｜ <strong>HW1 + HW2 15%</strong> ｜ <strong>10 分钟闭卷口试 Quiz 15%</strong> ｜ <strong>Paper Video 10%</strong>。</li></ul>
+<hr class="section-divider">
+<h2 id="sec-3" class="md-h2">🧭 二、怎么学不走弯路（3 条铁律）<a class="anchor-link" href="#sec-3" aria-label="Link to section">#</a></h2>
+<div class="callout callout-tip"><div class="callout-title"><span class="callout-icon">✦</span>实战建议</div><div class="callout-body"><p class="md-p"><strong>自学铁律 ①：先手写（HW1），再碰框架（L05）</strong> HW1 刻意禁用一切 Agent 框架，逼你只靠 chat-completion + Python 手写企业邮件检索（BM25）、工具调用、沙箱终端、持久记忆与人工确认（HITL）。亲手踩过坑再学 DSPy / LangGraph，才能看透框架隐藏的代价（Harness Tax）。</p></div></div>
+<div class="callout callout-tip"><div class="callout-title"><span class="callout-icon">✦</span>实战建议</div><div class="callout-body"><p class="md-p"><strong>自学铁律 ②：Eval-First（评测前置）+ 成本帕累托</strong> 课程近一半内容都在讲 <strong>Data + Evals</strong>。切忌“跑通一个炫酷 Demo 就结束”——每次改动都必须用确定性单测 + 小评测集对比<strong>准确率 vs. 成本/延迟</strong>。</p></div></div>
+<div class="callout callout-warning"><div class="callout-title"><span class="callout-icon">▲</span>避坑警示</div><div class="callout-body"><p class="md-p"><strong>自学铁律 ③：先跑免费 Mock 单测，再开小切片防烧钱</strong> 提前装好 <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener noreferrer"><code>uv</code><span class="ext-arrow" aria-hidden="true">↗</span></a> 与 Docker。L05 与 HW1 内置磁盘缓存（<code>.lm_cache/</code>），调试 HW1 时务必先跑 <code>uv run pytest</code>（零 API 费），再用 <code>CS329Z_EVAL_SLICE=5</code> + <code>CS329Z_BUDGET_USD</code> 预算熔断跑真实模型测试。</p></div></div>
+<hr class="section-divider">
+<h2 id="sec-4" class="md-h2">🗺️ 三、8 阶段自学总控表（建议 10～12 周）<a class="anchor-link" href="#sec-4" aria-label="Link to section">#</a></h2>
+<p class="md-p">先看清全局节奏，<strong>当前学到哪一阶段，再展开下方对应阶段卡片查看详细步骤与论文直链</strong>：</p>
+<div class="table-wrap"><table class="md-table"><thead><tr><th style="text-align:center">阶段</th><th style="text-align:left">聚焦主题</th><th style="text-align:left">对应讲次 &amp; 核心作业</th><th style="text-align:left">核心通关目标</th><th style="text-align:center">建议周期</th></tr></thead><tbody><tr><td style="text-align:center"><strong>阶段 0</strong></td><td style="text-align:left">环境与先修</td><td style="text-align:left">Prerequisites</td><td style="text-align:left">装好 <code>uv</code> / Docker / API 缓存，补齐 NLP 基础</td><td style="text-align:center"><code>0.5 周</code></td></tr><tr><td style="text-align:center"><strong>阶段 1</strong></td><td style="text-align:left">认知与 LLM 底座</td><td style="text-align:left"><strong>L01 – L02</strong></td><td style="text-align:left">建立三层工程观，吃透 Attention / KV Cache / Context Engineering</td><td style="text-align:center"><code>1 周</code></td></tr><tr><td style="text-align:center"><strong>阶段 2</strong></td><td style="text-align:left">核心组件 + 手写 Harness</td><td style="text-align:left"><strong>L03 – L04 + HW1</strong></td><td style="text-align:left">掌握 RAG / BM25 / MCP，<strong>无框架手写完整企业 AI 助手</strong></td><td style="text-align:center"><code>2–3 周</code></td></tr><tr><td style="text-align:center"><strong>阶段 3</strong></td><td style="text-align:left">框架、模式、记忆与多智能体</td><td style="text-align:left"><strong>L05 – L08 + L05 Code</strong></td><td style="text-align:left">跑通 DSPy / LangGraph / Temporal，理清记忆分层与多智能体边界</td><td style="text-align:center"><code>2 周</code></td></tr><tr><td style="text-align:center"><strong>阶段 4</strong></td><td style="text-align:left">优化与数据飞轮</td><td style="text-align:left"><strong>L09、L11 – L12</strong></td><td style="text-align:left">实操 GEPA/MIPROv2 Prompt 进化，理解 GRPO 与合成数据飞轮</td><td style="text-align:center"><code>1–1.5 周</code></td></tr><tr><td style="text-align:center"><strong>阶段 5</strong></td><td style="text-align:left">严谨评测与 Benchmark</td><td style="text-align:left"><strong>L10、L13 – L16 + HW2</strong></td><td style="text-align:left">掌握 4 元组框架与 LLM-as-Judge，用 Harbor 构建容器化评测任务</td><td style="text-align:center"><code>2 周</code></td></tr><tr><td style="text-align:center"><strong>阶段 6</strong></td><td style="text-align:left">安全防线与前沿 Agent</td><td style="text-align:left"><strong>L17 – L19</strong></td><td style="text-align:left">提示注入/隐私红队攻防，拆解 Coding Agents 与 Proactive Agents</td><td style="text-align:center"><code>1–1.5 周</code></td></tr><tr><td style="text-align:center"><strong>阶段 7</strong></td><td style="text-align:left">综合大项目与论文精读</td><td style="text-align:left"><strong>Project + Paper Study</strong></td><td style="text-align:left">交付 1 个带严格评测与可复现 README 的端到端 Agent 项目</td><td style="text-align:center"><code>2–3 周</code></td></tr></tbody></table></div>
+<hr class="section-divider">
+<h2 id="sec-5" class="md-h2">📦 四、分阶段执行清单与资料库（按需展开）<a class="anchor-link" href="#sec-5" aria-label="Link to section">#</a></h2>
+<div class="acc-controls"><button type="button" class="filter-pill" id="acc-expand-all">展开全部阶段</button><button type="button" class="filter-pill" id="acc-collapse-all">收起全部阶段</button></div>
+<details class="accordion"><summary><span class="acc-title">阶段 0 · 先修准备与环境就绪（0.5～1 周，按需）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ul class="md-ul"><li><strong>怎么学</strong>：已有 LLM/Agent 开发经验直接配好 <code>uv</code>、Docker 和 <code>OPENROUTER_API_KEY</code> 即可跳过；基础薄弱可速览 CS224N Transformer / 微调章节。</li><li><strong>官方先修参考</strong>：<a href="https://web.stanford.edu/class/cs224n/" target="_blank" rel="noopener noreferrer">CS224N<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://web.stanford.edu/class/cs224u/" target="_blank" rel="noopener noreferrer">CS224U<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://web.stanford.edu/class/cs224v/" target="_blank" rel="noopener noreferrer">CS224V<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://stanford-cs336.github.io/" target="_blank" rel="noopener noreferrer">CS336<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noopener noreferrer">uv 安装<span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul></div></details>
+<details class="accordion" open><summary><span class="acc-title">阶段 1 · 认知框架与 LLM 底座（L01–L02 · 强烈建议先精读详情页）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ul class="md-ul"><li><strong>核心动作</strong>：精读 <a href="L01/L01_STUDY_GUIDE.html">L01 详解页</a> 与 <a href="L02/L02_STUDY_GUIDE.html">L02 详解页</a>，完成各自的闭卷自测题与 Context Engineering 微实验，种下 2～3 个大项目选题种子。</li><li><strong>核心资料</strong>：<ul class="md-ul nested"><li>L01：<a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/DGI4vucR71w" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/" target="_blank" rel="noopener noreferrer">Compound AI Systems<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://lilianweng.github.io/posts/2023-06-23-agent/" target="_blank" rel="noopener noreferrer">Lilian Weng Agent 综述<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2407.01502" target="_blank" rel="noopener noreferrer">AI Agents That Matter (Kapoor 2025)<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L02：<a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/Vr1NzH8bT44" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener noreferrer">Effective Context Engineering (Anthropic)<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2006.16236" target="_blank" rel="noopener noreferrer">Linear Attention<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer">Attention Is All You Need<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>拓展视频：Minxuan Cao — <a href="https://youtu.be/jtp9G5dfpXw" target="_blank" rel="noopener noreferrer">Context Language Models<span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul></li></ul>
+<ul class="checklist"><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-1"><span class="check-box" aria-hidden="true"></span><span class="check-text">通关 L01：完成 <code>cs329z/L01/L01_NOTES.md</code>（架构边界 + 6 道口试题 + 项目种子）</span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-2"><span class="check-box" aria-hidden="true"></span><span class="check-text">通关 L02：完成 <code>cs329z/L02/L02_NOTES.md</code>（KV Cache / 上下文微实验 + 故障诊断）</span></label></li></ul></div></details>
+<details class="accordion"><summary><span class="acc-title">阶段 2 · 核心组件与无框架手写 Agent Harness（L03–L04 + HW1 · 最硬核阶段）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ul class="md-ul"><li><strong>怎么学</strong>：学完 <a href="L03/L03_STUDY_GUIDE.html">L03 详解页</a> 和 L04 后，立刻 clone <a href="https://github.com/cs329z/assignment1-harness" target="_blank" rel="noopener noreferrer">HW1: assignment1-harness<span class="ext-arrow" aria-hidden="true">↗</span></a>。按 <strong>确定性单测（<code>uv run pytest</code>）→ 切片 Live 测试（<code>CS329Z_EVAL_SLICE=5</code>）→ 模拟用户评测（<code>cs329z_hw1.simulation</code>）</strong> 逐题推进，完成后写一份 10 分钟口试版 Design Memo。</li><li><strong>核心资料</strong>：<ul class="md-ul nested"><li>L03：<a href="https://web.stanford.edu/class/cs329z/slides/lecture03.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/psLc-46GqY0" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener noreferrer">RAG (Lewis 2020)<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2004.04906" target="_blank" rel="noopener noreferrer">DPR (2020)<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2004.12832" target="_blank" rel="noopener noreferrer">ColBERT (2020)<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L04：<a href="https://web.stanford.edu/class/cs329z/slides/lecture04.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/s0S38lz6O7M" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2302.04761" target="_blank" rel="noopener noreferrer">Toolformer<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2305.15334" target="_blank" rel="noopener noreferrer">Gorilla<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://modelcontextprotocol.io/specification/2025-06-18" target="_blank" rel="noopener noreferrer">MCP Spec 2025-06-18<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>官方作业：<a href="https://github.com/cs329z/assignment1-harness" target="_blank" rel="noopener noreferrer">cs329z/assignment1-harness<span class="ext-arrow" aria-hidden="true">↗</span></a>（含 <code>priority</code> / <code>digest</code> / <code>bm25</code> / <code>email_qa</code> / <code>search_docs</code> 与完整沙箱+记忆+HITL Agent）</li></ul></li></ul>
+<ul class="checklist"><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-3"><span class="check-box" aria-hidden="true"></span><span class="check-text">通关 L03：手写 <code>mini_bm25_rrf.py</code> 并锁定 1 个大项目方向</span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-4"><span class="check-box" aria-hidden="true"></span><span class="check-text">通关 HW1：完成 Part 1 &amp; Part 2 全部 <code>adapters.py</code> 并通过确定性与模拟用户评测</span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-5"><span class="check-box" aria-hidden="true"></span><span class="check-text">模拟 Quiz 1：写出 <code>notes/hw1_design_memo.md</code>（讲清检索、沙箱与上下文权衡）</span></label></li></ul></div></details>
+<details class="accordion"><summary><span class="acc-title">阶段 3 · 框架抽象、设计模式、记忆与多智能体（L05–L08 + L05 Notebook）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ul class="md-ul"><li><strong>怎么学</strong>：先跑通 <a href="https://github.com/cs329z/lecture5-frameworks" target="_blank" rel="noopener noreferrer">lecture5-frameworks<span class="ext-arrow" aria-hidden="true">↗</span></a> 的 <code>lecture5.ipynb</code> + <code>tinycal</code>（全流程仅约 1 美分），把 DSPy / LangGraph / Temporal 与你在 HW1 的手写代码做横向对比；带着批判性眼光读完记忆分层与多智能体失败论文，明确何时<strong>不该</strong>用多智能体。</li><li><strong>核心资料</strong>：<ul class="md-ul nested"><li>L05：<a href="https://web.stanford.edu/class/cs329z/slides/lecture05.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/q0Q-Hy8TTps" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://github.com/cs329z/lecture5-frameworks" target="_blank" rel="noopener noreferrer">Code<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2310.03714" target="_blank" rel="noopener noreferrer">DSPy<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://docs.langchain.com/oss/python/langgraph/overview" target="_blank" rel="noopener noreferrer">LangGraph Docs<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arena.ai/blog/coding-agents-harness-tax" target="_blank" rel="noopener noreferrer">HarnessTax<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L06：<a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/JC_pLC5EX_w" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener noreferrer">ReAct<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener noreferrer">Building Effective Agents<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://www.langchain.com/blog/context-engineering-for-agents" target="_blank" rel="noopener noreferrer">Context Engineering<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2303.11366" target="_blank" rel="noopener noreferrer">Reflexion<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2402.01030" target="_blank" rel="noopener noreferrer">CodeAct<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L07：<a href="https://web.stanford.edu/class/cs329z/slides/lecture07.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/qh5tP6PBZ6U" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2309.02427" target="_blank" rel="noopener noreferrer">CoALA<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2310.08560" target="_blank" rel="noopener noreferrer">MemGPT<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2304.03442" target="_blank" rel="noopener noreferrer">Generative Agents<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L08：<a href="https://web.stanford.edu/class/cs329z/slides/lecture08.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/TlX_ft_PQIM" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2308.08155" target="_blank" rel="noopener noreferrer">AutoGen<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2503.13657" target="_blank" rel="noopener noreferrer">Why Multi-Agent Systems Fail?<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2512.08296" target="_blank" rel="noopener noreferrer">Science of Scaling Agents<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>拓展视频：<a href="https://www.youtube.com/watch?v=Xu4zoIHA1SA" target="_blank" rel="noopener noreferrer">Harness²<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/REns_mmifZE" target="_blank" rel="noopener noreferrer">From Recall to Forgetting<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://drive.google.com/file/d/1ZkMwXkPBaDE0b5WbKzJFmaTEFIWVuTgL/view" target="_blank" rel="noopener noreferrer">MemAgent<span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul></li></ul>
+<ul class="checklist"><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-6"><span class="check-box" aria-hidden="true"></span><span class="check-text">完整跑通 <code>lecture5-frameworks/lecture5.ipynb</code>（DSPy + LangGraph + Temporal）</span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-7"><span class="check-box" aria-hidden="true"></span><span class="check-text">整理 <code>notes/phase3_patterns_memory_mas.md</code>（单/多智能体选型清单）</span></label></li></ul></div></details>
+<details class="accordion"><summary><span class="acc-title">阶段 4 · 系统优化与数据飞轮（L09、L11–L12）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ul class="md-ul"><li><strong>怎么学</strong>：把“优化”与“数据”合并学习。用 DSPy 的 <strong>GEPA / MIPROv2</strong> 对一个便宜小模型做一次自动 Prompt 进化实验，亲测成本与精度提升；严格建立 Train / Dev / Holdout 隔离规范。</li><li><strong>核心资料</strong>：<ul class="md-ul nested"><li>L09：<a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/e_m99aR7_3Q" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2507.19457" target="_blank" rel="noopener noreferrer">GEPA (ICLR 2026)<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2406.11695" target="_blank" rel="noopener noreferrer">MIPROv2<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener noreferrer">DeepSeekMath / GRPO<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L11：<a href="https://web.stanford.edu/class/cs329z/slides/lecture11.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/HbgZFwWj4vY" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://www.sh-reya.com/blog/ai-engineering-flywheel/" target="_blank" rel="noopener noreferrer">Data Flywheels (Shankar)<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://aclanthology.org/2024.emnlp-main.54/" target="_blank" rel="noopener noreferrer">LLM Data Synthesis Survey<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L12：<a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/y2cwbmOy12U" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2504.21798" target="_blank" rel="noopener noreferrer">SWE-smith<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2404.12272" target="_blank" rel="noopener noreferrer">Who Validates the Validators?<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2305.11206" target="_blank" rel="noopener noreferrer">LIMA<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>拓展视频：<a href="https://youtu.be/Zywt2oOPobk" target="_blank" rel="noopener noreferrer">GEPA 解读<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://www.youtube.com/watch?v=iBd7sPjKrcU" target="_blank" rel="noopener noreferrer">Gödel Agent<span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul></li></ul>
+<ul class="checklist"><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-8"><span class="check-box" aria-hidden="true"></span><span class="check-text">跑通一次 DSPy GEPA / MIPROv2 自动优化对比实验</span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-9"><span class="check-box" aria-hidden="true"></span><span class="check-text">完成 <code>notes/phase4_opt_and_data.md</code>（Prompt vs. 权重优化决策表 + 项目数据飞轮方案）</span></label></li></ul></div></details>
+<details class="accordion"><summary><span class="acc-title">阶段 5 · 严谨评测体系与 Benchmark 构造（L10、L13–L16 + HW2）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ul class="md-ul"><li><strong>怎么学</strong>：将 L10（Terminal-Bench）与 L13–L16 集中打通，clone <a href="https://github.com/cs329z/assignment2-harness" target="_blank" rel="noopener noreferrer">HW2: assignment2-harness<span class="ext-arrow" aria-hidden="true">↗</span></a>，配好 Harbor + Docker（Apple Silicon 需 <code>export DOCKER_DEFAULT_PLATFORM=linux/amd64</code>），按 <strong>4 元组框架（Request / Env / Stopping / Scorer）</strong> 亲手打造防 Reward Hacking 的容器化评测任务与错误归因报告。</li><li><strong>核心资料</strong>：<ul class="md-ul nested"><li>L10 (Terminal-Bench)：<a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/7GW-9ug2nvw" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://www.tbench.ai/" target="_blank" rel="noopener noreferrer">tbench.ai<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2601.11868" target="_blank" rel="noopener noreferrer">Terminal-Bench 论文<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L13 (Eval 基础)：<a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/_iVIugwpiUI" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2507.02825" target="_blank" rel="noopener noreferrer">Agentic Benchmarks Best Practices<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://ofir.io/How-to-Build-Good-Language-Modeling-Benchmarks/" target="_blank" rel="noopener noreferrer">How to Build Good Benchmarks<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2402.14992" target="_blank" rel="noopener noreferrer">tinyBenchmarks<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L14 (Andrew Ng 炉边谈话)：<a href="https://youtu.be/aDHf1r6ZZRA" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L15 (LLM-as-Judge)：<a href="https://web.stanford.edu/class/cs329z/slides/lecture15.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/J61-q-mk9y0" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank" rel="noopener noreferrer">Demystifying Evals (Anthropic)<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2306.05685" target="_blank" rel="noopener noreferrer">MT-Bench Judge<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2512.17267" target="_blank" rel="noopener noreferrer">AutoMetrics<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://openreview.net/forum?id=4BjGVZ7Bxn" target="_blank" rel="noopener noreferrer">AutoLibra<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L16 (SWE-bench)：<a href="https://youtu.be/heiGKFgvJvk" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2310.06770" target="_blank" rel="noopener noreferrer">SWE-bench 论文<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>官方作业：<a href="https://github.com/cs329z/assignment2-harness" target="_blank" rel="noopener noreferrer">cs329z/assignment2-harness<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ 拓展视频：<a href="https://youtu.be/ldKoEnAebRM" target="_blank" rel="noopener noreferrer">One-Sided Verification<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/wMKP5E1oKS8" target="_blank" rel="noopener noreferrer">AgentClinic<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://www.youtube.com/watch?v=vRx2fj9CGTY" target="_blank" rel="noopener noreferrer">INTIMA<span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul></li></ul>
+<ul class="checklist"><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-10"><span class="check-box" aria-hidden="true"></span><span class="check-text">完成 <code>assignment2-harness/</code> 全部 Harbor 评测任务并通过 <code>check_submission.py</code></span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-11"><span class="check-box" aria-hidden="true"></span><span class="check-text">模拟 Quiz 2：沉淀 <code>notes/hw2_eval_checklist.md</code>（pass@k vs pass^k、Judge 偏差校准）</span></label></li></ul></div></details>
+<details class="accordion"><summary><span class="acc-title">阶段 6 · 安全护栏与前沿 Agent 形态（L17–L19）</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ul class="md-ul"><li><strong>怎么学</strong>：学完 L17 后直接对你自己在 HW1 写的邮件助手做 <strong>红队攻击演练</strong>（构造间接提示注入与隐私泄露样例）；结合 <code>claude-200line</code> 横向拆解 SWE-agent / OpenHands / Claude Code，再追踪 Proactive Agent（GUM / OpenClaw）。</li><li><strong>核心资料</strong>：<ul class="md-ul nested"><li>L17 (Safety)：<a href="https://web.stanford.edu/class/cs329z/slides/lecture17.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/svGRZtwuUs4" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2409.00138" target="_blank" rel="noopener noreferrer">PrivacyLens<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2508.10880" target="_blank" rel="noopener noreferrer">Privacy Risks via Simulation<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2601.05918" target="_blank" rel="noopener noreferrer">Deanonymizers<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2603.02983" target="_blank" rel="noopener noreferrer">Contextualized Privacy Defense<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://openai.com/index/prompt-injections/" target="_blank" rel="noopener noreferrer">OpenAI Prompt Injections<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L18 (Coding Agents)：<a href="https://web.stanford.edu/class/cs329z/slides/lecture18.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/kx6314HoVPI" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2405.15793" target="_blank" rel="noopener noreferrer">SWE-agent<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2407.16741" target="_blank" rel="noopener noreferrer">OpenHands<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://www.anthropic.com/engineering/claude-code-best-practices" target="_blank" rel="noopener noreferrer">Claude Code Best Practices<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents" target="_blank" rel="noopener noreferrer">Long-Running Harnesses<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>L19 (Proactive Agents)：<a href="https://web.stanford.edu/class/cs329z/slides/lecture19.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/qGPH0rxoBwE" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> ｜ <a href="https://arxiv.org/abs/2505.10831" target="_blank" rel="noopener noreferrer">General User Models (GUM)<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://arxiv.org/abs/2603.05923" target="_blank" rel="noopener noreferrer">Next Action Predictors<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://github.com/openclaw/openclaw" target="_blank" rel="noopener noreferrer">OpenClaw<span class="ext-arrow" aria-hidden="true">↗</span></a></li><li>拓展视频：Defeating Prompt Injections by Design（<a href="https://youtu.be/Soe4YVhD6kg" target="_blank" rel="noopener noreferrer">版本 1<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/vjWIz2SQa8M" target="_blank" rel="noopener noreferrer">版本 2<span class="ext-arrow" aria-hidden="true">↗</span></a>）</li></ul></li></ul>
+<ul class="checklist"><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-12"><span class="check-box" aria-hidden="true"></span><span class="check-text">对自研 Agent 完成 3～5 个真实安全红队样例测试与加固（<code>notes/phase6_redteam.md</code>）</span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-13"><span class="check-box" aria-hidden="true"></span><span class="check-text">完成 Coding Agent 架构横向对比表（SWE-agent vs. OpenHands vs. Claude Code）</span></label></li></ul></div></details>
+<details class="accordion"><summary><span class="acc-title">阶段 7 · 综合大项目（Course Project）与前沿论文精读</span><span class="acc-chevron" aria-hidden="true">▾</span></summary><div class="accordion-body"><ul class="md-ul"><li><strong>怎么学</strong>：按斯坦福三里程碑推进——<strong>阶段 2 末定 Proposal（数据先行）→ 阶段 4 末出 MVP 原型 → 阶段 6 后完成严格基线对比、Error Analysis 与一键复现 README</strong>。牢记官方红线：<strong>“A single working example is not an evaluation.”</strong></li><li><strong>官方规范</strong>：<a href="https://cs329z.stanford.edu/project.html" target="_blank" rel="noopener noreferrer">Course Project 详细要求<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://www.overleaf.com/latex/templates/template-for-iclr-2025-conference-submission/gqzkdyycxtvt" target="_blank" rel="noopener noreferrer">ICLR 论文模板<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://web.stanford.edu/class/cs329z/assignments/paper_video.pdf" target="_blank" rel="noopener noreferrer">Paper Video 评分标准<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://cs329z.stanford.edu/paper-videos.html" target="_blank" rel="noopener noreferrer">学生优秀视频展映墙<span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul>
+<ul class="checklist"><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-14"><span class="check-box" aria-hidden="true"></span><span class="check-text">交付 <code>project/</code> 完整代码仓库（一键复现 README + 自动化评测脚本 + Error Analysis 报告）</span></label></li><li class="check-item"><label class="check-label"><input type="checkbox" class="study-cb" data-cb-id="overview-cb-15"><span class="check-box" aria-hidden="true"></span><span class="check-text">交付 <code>paper_study/</code> 1 篇近一年前沿 Agent 论文的深度拆解提纲</span></label></li></ul></div></details>
+<hr class="section-divider">
+<h2 id="sec-6" class="md-h2">📅 五、完整 19 讲课程大纲速查<a class="anchor-link" href="#sec-6" aria-label="Link to section">#</a></h2>
+<div class="table-wrap"><table class="md-table"><thead><tr><th style="text-align:center">讲次</th><th style="text-align:left">模块</th><th style="text-align:left">课程标题与一句话重点</th><th style="text-align:left">官方直达</th></tr></thead><tbody><tr><td style="text-align:center"><strong>L01</strong></td><td style="text-align:left">基础与底座</td><td style="text-align:left"><strong>Intro: What Are Agentic Systems?</strong> — 五大组件、Workflow vs. Agent、三层工程观与五大挑战</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/DGI4vucR71w" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L02</strong></td><td style="text-align:left">基础与底座</td><td style="text-align:left"><strong>LLMs for Builders</strong> — 解码、Full/Linear Attention、RLVR、KV Cache 与 Context Engineering</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/Vr1NzH8bT44" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L03</strong></td><td style="text-align:left">核心组件</td><td style="text-align:left"><strong>RAG + Agents</strong> — 切块/Contextual/RAPTOR/HNSW、BM25/DPR/ColBERT、Agentic RAG 与 9 大失效</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture03.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/psLc-46GqY0" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L04</strong></td><td style="text-align:left">核心组件</td><td style="text-align:left"><strong>Tool Use &amp; Function Calling</strong> — Toolformer、Gorilla、MCP 协议与工具评测基准（BFCL/τ-bench）</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture04.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/s0S38lz6O7M" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L05</strong></td><td style="text-align:left">框架与设计</td><td style="text-align:left"><strong>Frameworks &amp; Orchestration</strong> — DSPy / LangGraph / Temporal 实操演示、开源 Harness 与 Harness Tax</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture05.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/q0Q-Hy8TTps" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://github.com/cs329z/lecture5-frameworks" target="_blank" rel="noopener noreferrer">Code<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L06</strong></td><td style="text-align:left">框架与设计</td><td style="text-align:left"><strong>Agent Design Patterns &amp; Scaffolds</strong> — 5 种 Workflow、ReAct/Reflexion/CodeAct、上下文压缩与 Pi 案例</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/JC_pLC5EX_w" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L07</strong></td><td style="text-align:left">记忆与协作</td><td style="text-align:left"><strong>Agent Memory Architectures</strong> — 四类认知记忆、MemGPT 分层、技能库与遗忘/隐私难题</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture07.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/qh5tP6PBZ6U" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L08</strong></td><td style="text-align:left">记忆与协作</td><td style="text-align:left"><strong>Multi-Agent Systems</strong> — Orchestrator/Swarm/A2A、Worktree 隔离与多智能体失败归因</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture08.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/TlX_ft_PQIM" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L09</strong></td><td style="text-align:left">优化与数据</td><td style="text-align:left"><strong>Optimization</strong> — 上下文进化（MIPROv2/GEPA）vs. 权重优化（SFT/GRPO）与自进化优化器</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/e_m99aR7_3Q" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L10</strong></td><td style="text-align:left">评测体系</td><td style="text-align:left"><strong>Guest: Terminal-Bench</strong> — 真实终端容器环境下的高难 Agent 基准构建实战</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/7GW-9ug2nvw" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L11</strong></td><td style="text-align:left">优化与数据</td><td style="text-align:left"><strong>What Data Do Agents Need?</strong> — 轨迹/示范/反馈、优化 vs. 评测数据隔离与数据飞轮</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture11.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/HbgZFwWj4vY" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L12</strong></td><td style="text-align:left">优化与数据</td><td style="text-align:left"><strong>Data Selection &amp; Quality</strong> — 高信息量筛选、小而精 Benchmark 与 SWE-smith 合成数据</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/y2cwbmOy12U" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L13</strong></td><td style="text-align:left">评测体系</td><td style="text-align:left"><strong>Evaluation Fundamentals</strong> — 4 元组评测框架（Request/Env/Stopping/Scorer）与好基准准则</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/_iVIugwpiUI" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L14</strong></td><td style="text-align:left">评测体系</td><td style="text-align:left"><strong>Fireside Chat: Andrew Ng</strong> — 吴恩达对谈 Agentic Workflows 产业落地与评估驱动迭代</td><td style="text-align:left"><a href="https://youtu.be/aDHf1r6ZZRA" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L15</strong></td><td style="text-align:left">评测体系</td><td style="text-align:left"><strong>LLM-as-Judge &amp; Eval Infra</strong> — 三类评分器、Judge 偏差校准、pass@k vs pass^k 与 AutoMetrics</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture15.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/J61-q-mk9y0" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L16</strong></td><td style="text-align:left">评测体系</td><td style="text-align:left"><strong>Guest: SWE-bench</strong> — Anthropic 团队分享 SWE-bench 演进与下一代编码能力评测</td><td style="text-align:left"><a href="https://youtu.be/heiGKFgvJvk" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L17</strong></td><td style="text-align:left">安全与前沿</td><td style="text-align:left"><strong>Agent Safety &amp; Guardrails</strong> — 隐私泄露、直接/间接提示注入、沙箱权限模型与 HITL 护栏</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture17.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/svGRZtwuUs4" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L18</strong></td><td style="text-align:left">安全与前沿</td><td style="text-align:left"><strong>Coding &amp; Software Agents</strong> — SWE-agent / Claude Code / OpenHands 端到端架构与长程 Harness</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture18.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/kx6314HoVPI" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr><tr><td style="text-align:center"><strong>L19</strong></td><td style="text-align:left">安全与前沿</td><td style="text-align:left"><strong>Proactive Agents</strong> — 主动式个人智能体、General User Models（GUM）、OpenClaw 与混合主动权</td><td style="text-align:left"><a href="https://web.stanford.edu/class/cs329z/slides/lecture19.pdf" target="_blank" rel="noopener noreferrer">Slides<span class="ext-arrow" aria-hidden="true">↗</span></a> · <a href="https://youtu.be/qGPH0rxoBwE" target="_blank" rel="noopener noreferrer">Video<span class="ext-arrow" aria-hidden="true">↗</span></a></td></tr></tbody></table></div>
+<hr class="section-divider">
+<h2 id="sec-7" class="md-h2">📁 六、推荐本地目录结构<a class="anchor-link" href="#sec-7" aria-label="Link to section">#</a></h2>
+<div class="code-card"><div class="code-bar"><span class="code-lang">TEXT</span><button type="button" class="copy-btn" data-copy-target="code-1">复制代码</button></div><pre><code id="code-1">cs329z/
+├── index.html                  # 本课程总览交互主页（双击浏览器打开）
+├── CS329Z_STUDY_GUIDE.md       # 课程总览 Markdown 源文件
+├── build_html.py               # 一键重新生成所有 HTML 页面
+├── L01/ L02/ L03/ ...          # 分讲学习指南（.md + .html）与个人笔记
+├── lecture5-frameworks/        # git clone https://github.com/cs329z/lecture5-frameworks
+├── assignment1-harness/        # git clone https://github.com/cs329z/assignment1-harness
+├── assignment2-harness/        # git clone https://github.com/cs329z/assignment2-harness
+└── project/                    # 综合大项目（代码 + 评测 + 报告）</code></pre></div>
+        </article>
+
+        <nav class="pager" aria-label="章节翻页">
+          <div></div><a class="pager-card next" href="L01/L01_STUDY_GUIDE.html"><span class="pager-dir">下一节 →</span><span class="pager-title">L01 · Intro to Agents</span></a>
+        </nav>
+      </div>
+    </main>
+
+    <aside class="toc" aria-label="本页目录">
+      <div class="toc-title">本页目录</div>
+      <ul class="toc-list">
+        <li><a class="toc-link lvl-2" href="#sec-1">一、核心主线与立刻开学的入口</a></li><li><a class="toc-link lvl-3" href="#sec-2">课程定位一句话速查</a></li><li><a class="toc-link lvl-2" href="#sec-3">二、怎么学不走弯路（3 条铁律）</a></li><li><a class="toc-link lvl-2" href="#sec-4">三、8 阶段自学总控表（建议 10～12 周）</a></li><li><a class="toc-link lvl-2" href="#sec-5">四、分阶段执行清单与资料库（按需展开）</a></li><li><a class="toc-link lvl-2" href="#sec-6">五、完整 19 讲课程大纲速查</a></li><li><a class="toc-link lvl-2" href="#sec-7">六、推荐本地目录结构</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <script>
+(function () {
+  const htmlEl = document.documentElement;
+  const savedTheme = localStorage.getItem('cs329z-theme');
+  if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    htmlEl.setAttribute('data-theme', 'dark');
+  }
+
+  function updateThemeBtn() {
+    const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+    document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+      btn.textContent = isDark ? '☀ 浅色' : '☾ 深色';
+    });
+  }
+  updateThemeBtn();
+
+  document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      htmlEl.setAttribute('data-theme', next);
+      localStorage.setItem('cs329z-theme', next);
+      updateThemeBtn();
+    });
+  });
+
+  // Mobile sidebar drawer
+  const sidebar = document.getElementById('sidebar');
+  const scrim = document.getElementById('scrim');
+  document.querySelectorAll('[data-menu-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+      scrim.classList.toggle('open');
+    });
+  });
+  if (scrim) {
+    scrim.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      scrim.classList.remove('open');
+    });
+  }
+
+  // Reading progress bar
+  const progressBar = document.getElementById('read-progress');
+  function updateProgress() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+    if (progressBar) progressBar.style.width = pct + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  updateProgress();
+
+  // Persistent interactive checklists
+  const cbs = Array.from(document.querySelectorAll('.study-cb'));
+  const chip = document.getElementById('progress-chip');
+  function refreshChecklistCounter() {
+    if (!chip) return;
+    if (cbs.length === 0) {
+      chip.style.display = 'none';
+      return;
+    }
+    const done = cbs.filter(c => c.checked).length;
+    chip.textContent = `已完成 ${done} / ${cbs.length} 项`;
+    chip.classList.toggle('done', done === cbs.length);
+  }
+  cbs.forEach(cb => {
+    const key = 'cs329z-cb-' + cb.dataset.cbId;
+    cb.checked = localStorage.getItem(key) === '1';
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      refreshChecklistCounter();
+    });
+  });
+  refreshChecklistCounter();
+
+  // Copy code buttons
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const target = document.getElementById(btn.dataset.copyTarget);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent);
+        const orig = btn.textContent;
+        btn.textContent = '已复制 ✓';
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      } catch (_) {
+        btn.textContent = '请手动复制';
+      }
+    });
+  });
+
+  // Right TOC ScrollSpy
+  const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+  const headings = tocLinks.map(l => document.getElementById(l.getAttribute('href').slice(1))).filter(Boolean);
+  if (headings.length > 0 && 'IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          tocLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + entry.target.id));
+        }
+      });
+    }, { rootMargin: '-12% 0px -75% 0px' });
+    headings.forEach(h => obs.observe(h));
+    if (tocLinks[0]) tocLinks[0].classList.add('active');
+  }
+
+  // Overview page: sync L01-L03 completion chips + accordion controls + syllabus filter
+  document.querySelectorAll('[data-lesson-progress]').forEach(el => {
+    const pid = el.dataset.lessonProgress;
+    const total = parseInt(el.dataset.lessonTotal || '4', 10);
+    let done = 0;
+    for (let k = 1; k <= total; k++) {
+      if (localStorage.getItem(`cs329z-cb-${pid}-cb-${k}`) === '1') done++;
+    }
+    el.textContent = done === total ? `✓ 已通关 (${done}/${total})` : `进度 ${done}/${total}`;
+    el.classList.toggle('done', done === total);
+  });
+
+  const accAllOpen = document.getElementById('acc-expand-all');
+  const accAllClose = document.getElementById('acc-collapse-all');
+  if (accAllOpen) {
+    accAllOpen.addEventListener('click', () => {
+      document.querySelectorAll('.accordion').forEach(d => d.open = true);
+    });
+  }
+  if (accAllClose) {
+    accAllClose.addEventListener('click', () => {
+      document.querySelectorAll('.accordion').forEach(d => d.open = false);
+    });
+  }
+
+  // Syllabus table module filter (auto-mounted on the 19-lecture table)
+  const syllabusTable = Array.from(document.querySelectorAll('.md-table')).find(t => {
+    const firstTh = t.querySelector('thead th');
+    return firstTh && firstTh.textContent.trim() === '讲次';
+  });
+  if (syllabusTable) {
+    const rows = Array.from(syllabusTable.querySelectorAll('tbody tr'));
+    const modules = ['全部', ...Array.from(new Set(rows.map(r => (r.cells[1]?.textContent || '').trim()).filter(Boolean)))];
+    const bar = document.createElement('div');
+    bar.className = 'filter-bar';
+    modules.forEach((mod, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-pill' + (idx === 0 ? ' active' : '');
+      const count = idx === 0 ? rows.length : rows.filter(r => (r.cells[1]?.textContent || '').trim() === mod).length;
+      btn.textContent = `${mod} (${count})`;
+      btn.addEventListener('click', () => {
+        bar.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        rows.forEach(r => {
+          const m = (r.cells[1]?.textContent || '').trim();
+          r.style.display = (mod === '全部' || m === mod) ? '' : 'none';
+        });
+      });
+      bar.appendChild(btn);
+    });
+    syllabusTable.parentElement.parentElement.insertBefore(bar, syllabusTable.parentElement);
+  }
+
+  // Render KaTeX math if CDN loaded (idempotent across DOMContentLoaded & load)
+  function renderKatex() {
+    if (window.__cs329zKatexDone || typeof renderMathInElement !== 'function') return;
+    window.__cs329zKatexDone = true;
+    renderMathInElement(document.getElementById('article'), {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false }
+      ],
+      throwOnError: false
+    });
+  }
+  window.addEventListener('DOMContentLoaded', renderKatex);
+  window.addEventListener('load', renderKatex);
+})();
+</script>
+</body>
+</html>
